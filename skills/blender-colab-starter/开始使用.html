@@ -161,7 +161,9 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <h3>怎么判断是否值得上云</h3>
 <p>单帧适合看画质。比较速度时，预算允许再用 <code>start=1</code>、<code>frames=3</code>、<code>batch=3</code> 连渲。分开看首帧和后两帧均值。内置示例解析到完整的 Cycles 计时报告时，还会显示光线追踪和降噪用时，结果包的 <code>result.json</code> 里有 <code>cycles_profile</code>。上传的工程只记录请求的降噪设备和帧耗时，不开启调试日志。</p>
 <p>默认优先使用 GPU 降噪，内置多帧示例会复用场景数据。显存吃紧时，新任务勾选 <code>low_vram</code> 可改用 CPU 降噪并关闭缓存，可能明显变慢。已经开始的任务请保持同一版 Notebook 和同一设置。更改该选项需要开启新的序列。</p>
-<p><a href="guide/racer-benchmark.json">赛车对照记录</a>来自同一份工程副本，每组只测了前三帧。短任务需加上连接、准备、上传和下载时间。若本机速度足够，主要收益是腾出资源继续建模、剪辑或处理其他任务。</p>
+<p><a href="guide/racer-benchmark.json">赛车对照记录</a>使用同一份工程副本，每组只测了前三帧。开启 GPU 降噪和跨帧缓存后，第 2、3 帧平均用时为本地 M4 <strong>1.93 秒</strong>、Colab T4 <strong>2.37 秒</strong>。赶时间可优先用 M4。想腾出电脑继续工作，可以试 T4。短任务还需算上首帧、连接、准备、上传和下载时间。</p>
+<p><strong>L4 还没有同场景成绩。</strong> 2026-12-17 两次申请都在分配实例时收到 HTTP 503，未上传工程或开始渲染。请先检查「运行时 → 管理会话」，确认没有遗留实例后，再决定是否稍后重试或换卡。仅凭 503 无法确认资源是否紧张。</p>
+<p>若使用 T4 每小时 1.32 个单元、L4 每小时 2.73 个单元的历史费率，连续渲染时 L4 每帧用时约 <code>2.373 × 1.32 ÷ 2.73 ≈ 1.15</code> 秒才能与 T4 单帧用量持平。这个数值由费率推算得出。比较整批开销时，请用自己账号的实际费率乘以完整连接小时数。</p>
 <h3>先决定画质</h3>
 <p>保留 <code>demo</code>、<code>frames = 1</code>、<code>start = 0</code>、<code>resolution = 360p</code>、<code>samples = 8</code> 试首张。看构图和光照后，再用要交付的画质试一帧。转到正式序列时另建空目录保存结果。</p>
 <table>
@@ -250,7 +252,8 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <h3>赛车样例的渲染记录</h3>
 <p>首帧 PNG 来自本地 CPU。视频使用同一份 Blender 4.5.9 场景，Cycles、AgX、1280 × 720、16 采样、4 次光线反弹。第 1–16 帧来自 Colab T4，第 17–48 帧由本地 Apple Metal 补齐。拼接后逐帧解码，48 帧与源片段一致。</p>
 <p>本次云端使用独立工程副本，控制器按每 8 帧取回一段，第二段取回后因剩余时间不足以稳定完成下一段而提前释放。公开笔记本通过表单和 ZIP 分批下载，已离线验证其内嵌赛车脚本，浏览器端的赛车下载流程待实测。</p>
-<p>同一份赛车副本在 T4 连渲第 1–3 帧，后两帧均值由 22.23 秒降至 2.37 秒。主要收益来自把 OIDN 降噪从 CPU 移到 GPU。相同优化下，Apple M4 实测 1.93 秒。每组只测一次，未计开机和传输。<a href="guide/racer-benchmark.json">逐帧记录</a> · <a href="guide/resume.md">怎么判断是否值得上云</a></p>
+<p>同一份赛车副本在 T4 连渲第 1–3 帧，后两帧均值由 22.23 秒降至 2.37 秒。主要收益来自把 OIDN 降噪从 CPU 移到 GPU。相同优化下，Apple M4 实测 1.93 秒。每组只测一次，未计开机和传输。</p>
+<p>2026-12-17，两次 L4 三帧测试均在实例分配时收到 HTTP 503，没有进入渲染。想尽快拿到这个短镜头可选本地 M4，想让电脑空出来可先试 T4。L4 速度及画质仍待同场景验证。<a href="guide/racer-benchmark.json">逐帧数据和分配记录</a> · <a href="guide/resume.md">怎么判断是否值得上云</a></p>
 <h3>RC2 的浏览器实测</h3>
 <p>以下数据对应上一版 RC2，不能代表 RC3 的高清速度。两个批次分别在新分配的 T4 上运行，使用 Blender 4.5.9 LTS、Cycles OptiX、AgX。下表从确认 GO 开始计时，不包含分配和释放时间，不能当作账单。</p>
 <table>
