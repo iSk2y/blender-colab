@@ -97,6 +97,34 @@ class Quality(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.make_job(**original, resume_code=bad)
 
+    def test_bad_resume_code_stops_before_project_upload(self):
+        files = Mock()
+        modules = {
+            "google.colab": types.SimpleNamespace(files=files),
+            "IPython.display": types.SimpleNamespace(Image=Mock(), display=Mock()),
+        }
+        code = verify.continuation({"total": 25}, 12)
+        bad_codes = (
+            code[:12],
+            code.replace("-12-", "-13-"),
+            verify.continuation({"total": 26}, 12),
+        )
+        with (
+            patch.dict(sys.modules, modules),
+            patch.object(runner, "preflight") as preflight,
+            patch("builtins.input") as prompt,
+        ):
+            for mode in ("project", "textured"):
+                for bad in bad_codes:
+                    with (
+                        self.subTest(mode=mode, code=bad),
+                        self.assertRaisesRegex(ValueError, "续渲码"),
+                    ):
+                        runner.interactive(mode, 25, 1, {}, verify.verify, resume_code=bad)
+            preflight.assert_not_called()
+            prompt.assert_not_called()
+            files.upload.assert_not_called()
+
     def test_form_and_input_defaults(self):
         form = build_notebook.FORM
         for field in ("resolution", "samples", "batch", "resume_code", "seconds", '"textured"'):
@@ -351,7 +379,7 @@ class Batches(unittest.TestCase):
 
         def upload(target_dir):
             d = Path(target_dir)
-            d.mkdir()
+            self.assertTrue(d.is_dir())
             raw = b"BLENDER" + bytes(300)
             sha = hashlib.sha256(raw).hexdigest()
             path = d / ("colab-input-" + sha[:12] + ".zip")

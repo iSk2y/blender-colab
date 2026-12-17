@@ -79,12 +79,21 @@ def continuation(spec, offset, stop=None):
     return body + "-" + hashlib.sha256(body.encode()).hexdigest()[:10]
 
 
-def read_position(spec, code):
-    if not code:
-        return 0, spec["total"]
+def parse_resume_code(code, total):
+    # Validate copy errors without needing the user's uploaded scene.
     match = re.fullmatch(r"BC3-[0-9a-f]{24}-([0-9]{1,4})-([0-9]{1,4})-[0-9a-f]{10}", code)
     check(match, "续渲码格式错误。请复制完整的一行。")
     offset, end = map(int, match.groups())
+    body, checksum = code.rsplit("-", 1)
+    check(hashlib.sha256(body.encode()).hexdigest()[:10] == checksum, "续渲码校验失败，请重新复制。")
+    check(0 <= offset < end <= total, "续渲码超出所选帧范围。")
+    return offset, end
+
+
+def read_position(spec, code):
+    if not code:
+        return 0, spec["total"]
+    offset, end = parse_resume_code(code, spec["total"])
     check(code == continuation(spec, offset, end), "续渲码与工程、版本、画质或帧范围不符。")
     return offset, end
 

@@ -22,6 +22,7 @@ if "check_plan" not in globals():
     protocol = import_module("skills.blender-colab-starter.scripts.verify")
     check_plan, output_size = protocol.check_plan, protocol.output_size
     continuation, read_position = protocol.continuation, protocol.read_position
+    parse_resume_code = protocol.parse_resume_code
     series_id = protocol.series_id
 
 RELEASE = "blender-4.5.9-linux-x64"
@@ -565,6 +566,8 @@ def interactive(
     require(type(seconds) is int and seconds in (60, 180, 300, 600), "请选择有效的单批渲染时限。")
     require(type(start) is int, "请输入整数起始帧。")
     cap = check_plan(count, resolution, samples, batch)
+    if mode != "demo" and resume_code.strip():
+        parse_resume_code(resume_code.strip(), count)
     renderer = hashlib.sha256(
         (SHA256 + sources["bc_render.py"] + sources["bc_prepare.py"]).encode()
     ).hexdigest()
@@ -591,7 +594,7 @@ def interactive(
     folder = Path(tempfile.mkdtemp(prefix="plum-", dir=base))
     print("云端临时目录", folder, flush=True)
     if mode != "demo":
-        print("仅选本人导出的无私密信息、可上云的小包。选择文件会立即上传。")
+        print("仅选本人导出的无私密信息、可上云的小包。选择文件会立即上传，误选后无法撤回。")
         consent = "UPLOAD"
         if mode == "textured":
             consent = "UPLOAD TEXTURES"
@@ -602,10 +605,12 @@ def interactive(
             input(f"已检查内容和授权请输入 {consent}，其他输入取消。").strip() == consent,
             "已取消上传。",
         )
-        uploaded = files.upload(target_dir=str(folder / "incoming"))
+        incoming = folder / "incoming"
+        incoming.mkdir()
+        uploaded = files.upload(target_dir=str(incoming))
         require(len(uploaded) == 1, "请选择一个包。")
         name = Path(next(iter(uploaded))).name
-        info = accept_bundle(folder / "incoming" / name, folder)
+        info = accept_bundle(incoming / name, folder)
         del uploaded
         require(
             bool(info.get("textures")) == (mode == "textured"), "所选模式与工程包的贴图信息不符。"

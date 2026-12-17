@@ -175,7 +175,7 @@ class Checks(unittest.TestCase):
 
         def upload(target_dir):
             folder = Path(target_dir)
-            folder.mkdir()
+            self.assertTrue(folder.is_dir())
             name = input_zip(folder)
             return {str(name): name.read_bytes()}
 

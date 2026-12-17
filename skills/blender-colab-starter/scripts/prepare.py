@@ -29,6 +29,20 @@ def image_blocks():
     return [i for i in bpy.data.images if i.type not in {"RENDER_RESULT", "COMPOSITING"}]
 
 
+def used_in_scene(image, scene, users):
+    # A material with a fake user can retain an image outside the exported scene.
+    pending = [image]
+    seen = set()
+    while pending:
+        block = pending.pop()
+        if block == scene or block == scene.collection:
+            return True
+        if block not in seen:
+            seen.add(block)
+            pending.extend(users.get(block, ()))
+    return False
+
+
 def strip_png_metadata(raw):
     # Keep the encoded pixels, palette, transparency and colour profile unchanged.
     clean = bytearray(raw[:8])
@@ -195,7 +209,13 @@ def inspect_scene(scene, allowed_text=None, textures=False, exported=False):
         ),
         "请把依赖模拟和缓存的动作转成普通关键帧，移除缓存。",
     )
-    for block in data.user_map():
+    users = data.user_map()
+    if inventory:
+        require(
+            all(used_in_scene(img, scene, users) for img in image_blocks()),
+            "有贴图只被场景外的数据块引用。请在工程副本中清理闲置材质或物体，再重新导出。",
+        )
+    for block in users:
         anim = getattr(block, "animation_data", None)
         require(not (anim and anim.drivers), "此预览暂不支持驱动器。请在副本上烘焙关键帧。")
         tree = getattr(block, "node_tree", None)

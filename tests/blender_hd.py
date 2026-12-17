@@ -74,6 +74,14 @@ blocked(lambda: prepare.inspect_scene(scene, textures=True))
 for img in (one, two):
     img.pack()
 blocked(lambda: prepare.inspect_scene(scene))
+material = cube.data.materials[0]
+material.use_fake_user = True
+cube.data.materials.clear()
+assert one.users > 0
+blocked(lambda: prepare.inspect_scene(scene, textures=True))
+cube.data.materials.append(material)
+material.use_fake_user = False
+assert len(prepare.inspect_scene(scene, textures=True)["textures"]) == 2
 original = out / "local.blend"
 scene.render.filepath = "//" + "y" * 90 + "/outputcanary"
 bpy.ops.wm.save_as_mainfile(filepath=str(original))
