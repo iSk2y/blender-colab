@@ -41,6 +41,11 @@ assert (
 assert len(scene.collection.children) == 5
 scene.render.threads_mode, scene.render.threads = "FIXED", 2
 scene.cycles.device = "CPU"
+assert bc_render.render_options(scene, job) == (True, False)
+low_memory = scope["make_job"](None, 1, 48, preset="racer", source=digest, low_vram=True)
+assert bc_render.render_options(scene, low_memory) == (False, False)
+custom = scope["make_job"]({"first": 1, "last": 48, "fps": 24}, 1, 3)
+assert bc_render.render_options(scene, custom) == (False, False)
 poses, images = set(), set()
 for n, count in [(1, 1), (24, 2), (48, 1)]:
     dest = out / str(n)
@@ -54,7 +59,9 @@ for n, count in [(1, 1), (24, 2), (48, 1)]:
     scene.frame_set(n)
     poses.add(tuple(scene.camera.location))
     images.add(hashlib.sha256(pixels).hexdigest())
-    rows = json.loads((dest / "progress.json").read_text())["frames"]
+    receipt = json.loads((dest / "progress.json").read_text())
+    assert receipt["oidn_requested"] == "CPU" and receipt["persistent_data"] == (count > 1)
+    rows = receipt["frames"]
     assert [row["number"] for row in rows] == list(range(n, n + count))
 assert len(poses) == len(images) == 3
 print("RACER_OFFLINE_OK", len(scene.objects), "objects, 3 camera positions, no uploads")

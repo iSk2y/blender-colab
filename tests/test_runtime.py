@@ -151,6 +151,31 @@ class Session(unittest.TestCase):
         for piece in ("4/12", "第 55 帧", "33%", "已用 23 秒", "剩余约 16 秒"):
             self.assertIn(piece, line)
 
+    def test_warm_estimate_ignores_cold_start(self):
+        job = {"count": 12, "start": 1}
+        rows = [{"number": 1, "seconds": 22}, {"number": 2, "seconds": 1.5}]
+        self.assertIn("剩余约 15 秒", runner.frame_status(job, rows, 24))
+        self.assertIn("单帧包含初始化", runner.timing_summary(rows[:1]))
+        self.assertIn("后续 1 帧平均 1.50", runner.timing_summary(rows))
+        self.assertIn("首帧 22.00", runner.timing_summary(rows))
+        self.assertEqual(runner.timing_summary([{"number": 42}]), "")
+
+    def test_cycles_timings_are_optional_and_never_copy_device_identifiers(self):
+        log = self.a / "blender.log"
+        self.assertEqual(runner.cycles_profile(log, 1), [])
+        report = (
+            "Full path tracing report\nDenoising on: Test [CUDA_private]\n"
+            "   Path Tracing   1.265832   0.079114\nDenoiser 0.111517 0.111517\n"
+            "Time: 00:02.36 (Saving: 00:00.25)\n"
+        )
+        log.write_text(report + report.replace("CUDA_private", "CPU"))
+        rows = runner.cycles_profile(log, 2)
+        self.assertEqual(rows[0], {"trace_s": 1.265832, "denoise_s": 0.111517, "oidn": "GPU"})
+        self.assertEqual(rows[1]["oidn"], "CPU")
+        self.assertEqual(runner.cycles_profile(log, 1), [])
+        log.write_text(report.replace("Denoiser", "Other"))
+        self.assertEqual(runner.cycles_profile(log, 1), [])
+
     def test_monitor_polls_real_progress_and_does_not_invent_frames(self):
         # No recorded frame despite a slow first wait, then two atomic commits.
         job = {"start": 10, "count": 2}
@@ -188,6 +213,21 @@ class Session(unittest.TestCase):
         self.assertIn("本帧较慢", slow)
         self.assertNotIn("预计剩余", slow)
         self.assertIn("1/2", slow)
+
+    def test_measure_demo_only_and_keep_project_logs_quiet(self):
+        for custom in (False, True):
+            proc = Mock(returncode=0)
+            proc.poll.return_value = 0
+            folder = self.b if custom else self.a
+            with (
+                patch.object(runner.subprocess, "Popen", return_value=proc) as popen,
+                patch.object(runner, "monitor", return_value=True),
+            ):
+                self.assertEqual(runner.launch(folder, "blender", {"custom": custom}), "")
+            cmd = popen.call_args.args[0]
+            self.assertEqual("--debug-cycles" in cmd, not custom)
+            self.assertEqual(cmd[cmd.index("-t") + 1], "2" if custom else "4")
+            self.assertIn("--disable-autoexec", cmd)
 
     def test_render_timeout_kills_only_own_process_and_keeps_partial(self):
         job = {"count": 12, "start": 1, "custom": False}

@@ -31,7 +31,9 @@ GUIDE = """# 用 Colab 渲染 Blender · 雪中红梅与橙色赛车
 
 在下方把 `mode` 改为 `racer`，无需上传文件。先选 `frames=1`、`start=1`、`360p`、8 采样看构图。改成 `start=48` 可看全车漆。高清参考图用 `720p`、16 采样。
 
-完整镜头为 48 帧，24 fps，约 2 秒，线框从车门退向车尾。先确认预算，再设 `start=1`、`frames=48`、`batch=4`。每次下载并核对 ZIP 后，用续渲码继续下一批。赛车比红梅更耗时，请先测一帧。
+完整镜头为 48 帧，24 fps，约 2 秒，线框从车门退向车尾。先确认预算，再设 `start=1`、`frames=48`、`batch=4`。每次下载并核对 ZIP 后，用续渲码继续下一批。想比较速度，预算允许时先单独用 `start=1`、`frames=3`、`batch=3` 连渲，分开看首帧和后两帧均值。总耗时还要加上连接、准备、上传和下载。
+
+默认优先用 GPU 做 OpenImageDenoise 降噪，内置动画复用场景数据。显存紧张时可在新任务中勾选 **low_vram**，改用 CPU 降噪并关闭跨帧缓存，可能明显变慢。续渲时保持此选项不变。内置示例能读到完整计时报告时会显示光线追踪和降噪各花了多久。
 
 ### 高清、贴图与续渲
 
@@ -51,11 +53,12 @@ resolution = "360p"  # @param ["360p", "720p", "1080p"]
 samples = "8"  # @param ["8", "16", "32", "64", "128"]
 batch = 12  # @param {type:"integer"}
 seconds = "180"  # @param ["60", "180", "300", "600"]
+low_vram = False  # @param {type:"boolean"}
 resume_code = ""  # @param {type:"string"}
 """
 CALL = """
 try:
-    interactive(mode, frames, start, scripts, verify, resolution, int(samples), batch, resume_code, int(seconds))
+    interactive(mode, frames, start, scripts, verify, resolution, int(samples), batch, resume_code, int(seconds), low_vram)
 except KeyboardInterrupt:
     print("已中断，请查看左侧文件栏中是否有完整帧。")
 except Exception as error:

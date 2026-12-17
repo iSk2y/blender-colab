@@ -4,7 +4,7 @@
 
 *横幅是 AI 概念图。用 Blender 重建的赛车可以自己渲染，先看[实渲首帧](skills/blender-colab-starter/guide/racer-720p.png)或 [2 秒动画](skills/blender-colab-starter/guide/racer-48.mp4)。*
 
-**本地用 Blender 建模，交给 Google Colab 的 GPU 跑 Cycles。** 先用浏览器试渲一枝红梅，看看耗时和额度消耗，再决定要不要上传自己的小工程。分批渲染时，已下载的帧可以接着用。
+**本地用 Blender 建模，交给 Google Colab 的 GPU 跑 Cycles。** 适合想腾出本机内存、显存和临时磁盘空间的人。只用浏览器就能试红梅和赛车，无需上传自己的文件。已有本地 GPU 时，先看[三帧速度对照](#三帧速度对照)，再决定要不要上云。
 
 <!-- colab-launch -->
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iSk2y/blender-colab/blob/main/skills/blender-colab-starter/assets/Blender_Colab.ipynb)
@@ -29,7 +29,7 @@
 3. 在「运行时 / 代码执行程序 → 更改运行时类型」选你愿意使用的单张 NVIDIA GPU，例如可用的 T4。使用一个未挂载网盘的全新托管运行时。在唯一的代码格保留 **demo / 1 / 0**，点一次播放。对照资源面板检查实际机型和费率，愿意继续再输入 **GO**。不符合预期就停止并释放。此确认发生在连接之后。
 4. 等红梅出现。浏览器应下载 `preview.zip`，打开看 `frame-000.png` 和 `result.json`。如未收到，刷新左侧「文件」，到输出显示的 `plum-…` 目录下载。**取回后及时点「运行时 → 断开连接并删除运行时」并确认没有活动实例。失败或取消也要释放。只删除本次专用运行时。** 关标签页无法确认已释放。
 
-默认示例不会读取你的电脑、要求授权码或挂载 Drive。云端需要 Linux x86_64 和一张 NVIDIA GPU。首次安装或修复需 5 GB 可用空间，复用时需 1 GB。下载 [官方 Blender 4.5.9](https://download.blender.org/release/Blender4.5/) 并核对 [SHA-256](https://download.blender.org/release/Blender4.5/blender-4.5.9.sha256)，如缺共享库会从当前系统软件源补装图形依赖。优先 OptiX，其次 CUDA，找不到 GPU 就停止。降噪采用 CPU。
+默认示例不会读取你的电脑、要求授权码或挂载 Drive。云端需要 Linux x86_64 和一张 NVIDIA GPU。首次安装或修复需 5 GB 可用空间，复用时需 1 GB。下载 [官方 Blender 4.5.9](https://download.blender.org/release/Blender4.5/) 并核对 [SHA-256](https://download.blender.org/release/Blender4.5/blender-4.5.9.sha256)，如缺共享库会从当前系统软件源补装图形依赖。优先 OptiX，其次 CUDA，找不到 GPU 就停止。设备支持时优先用 GPU 做 OpenImageDenoise 降噪。
 
 ## 试渲赛车
 
@@ -51,6 +51,23 @@
 这段动画的第 1–16 帧来自 Colab T4，第 17–48 帧由本地 Apple Metal 补齐。两端使用同一份场景、720p、16 采样和 4 次光线反弹。云端在限时内回传两段后就释放了实例。已有 GPU 的电脑建议先对照一帧，再决定是否值得上云。
 
 **想改车漆或机位**，在 Blender 4.5.9 的 Scripting 工作区打开[赛车脚本](skills/blender-colab-starter/scripts/racer.py)，运行一次即可新建独立场景。切到相机视图，用时间轴上的三个标记选帧，按 F12 渲染。另存为 `.blend` 即可继续编辑。
+
+## 三帧速度对照
+
+**原来最慢的一步是云端 CPU 降噪。** 同一台 T4 换用 GPU 降噪并复用场景数据后，赛车平均每帧从 22.23 秒降到 2.37 秒。两端都优化后，这台 M4 仍然更快。
+
+| 赛车第 2、3 帧均值 | Colab T4 | Apple M4（10 核 GPU） |
+| --- | ---: | ---: |
+| CPU 降噪，关闭跨帧缓存 | 22.23 秒 | 3.21 秒 |
+| CPU 降噪，开启缓存 | 21.45 秒 | 2.78 秒 |
+| GPU 降噪，关闭缓存 | 3.64 秒 | 2.48 秒 |
+| **GPU 降噪，开启缓存** | **2.37 秒** | **1.93 秒** |
+
+T4 的降噪从 18.38 秒降到 0.11 秒。三帧优化前后 RGB SSIM 均约 0.9994，像素仍有细微差异。测试用 Blender 4.5.9、Cycles、AgX、720p、16 采样、4 次反弹和高质量 OIDN。两端使用同一份赛车副本，在各自的 Blender 进程内依次测试五组，每组各跑一次。T4 设 4 个 CPU 线程，M4 设 2 个。帧耗时含写图，排除了每组第一帧、连接、安装和传输。[逐帧数据和无降噪对照](skills/blender-colab-starter/guide/racer-benchmark.json)
+
+**怎么选**　预算允许时，用 `mode=racer`、`start=1`、`frames=3`、`batch=3`、`720p`、16 采样对照本机相同帧。短任务要把首帧、准备和下载都算上。要腾出电脑继续工作时，云端稍慢也可能值得。其他机型和镜头请单独测。
+
+**显存不够时**　新任务勾选 `low_vram`，改用 CPU 降噪并关闭缓存。默认只有内置动画的多帧任务会用跨帧缓存，上传工程保持关闭。降噪设备不支持时也会请求 CPU。续渲时保持同一份笔记本和相同设置。
 
 ## 遇到 503 或 GPU 不可用
 
@@ -77,7 +94,7 @@ python3 -I -B skills/blender-colab-starter/scripts/resume.py takes
 python3 -I -B skills/blender-colab-starter/scripts/resume.py takes --output movie.mp4
 ```
 
-旧批次需要同一版本的笔记本。加入赛车之前开始的 RC3 任务可继续用[上一版 Notebook](https://github.com/iSk2y/blender-colab/blob/d211a49c7791bc2dda44aeb52750d3f152e83b83/skills/blender-colab-starter/assets/Blender_Colab.ipynb)。
+旧批次请继续用原版本的笔记本。可取回[首版赛车 Notebook](https://github.com/iSk2y/blender-colab/blob/e41a0d0267e6be4041406e8303b744a2233d3034/skills/blender-colab-starter/assets/Blender_Colab.ipynb)或[加入赛车前的 RC3 Notebook](https://github.com/iSk2y/blender-colab/blob/d211a49c7791bc2dda44aeb52750d3f152e83b83/skills/blender-colab-starter/assets/Blender_Colab.ipynb)。
 
 ## 用自己的文件
 

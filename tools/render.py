@@ -189,22 +189,37 @@ def enable_gpu(s):
     raise RuntimeError("NO_CYCLES_GPU")
 
 
+def render_options(scene, job):
+    series = job["series"]
+    if series.get("low_vram", False):
+        return False, False
+    # Only these scenes have bounded, known geometry. Uploaded scenes may change every frame.
+    cache = series.get("mode") in ("demo", "racer") and job["count"] > 1
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    gpu = scene.cycles.device == "GPU" and prefs.has_oidn_gpu_devices()
+    return cache, gpu
+
+
 def draw(scene, job, root, backend, device):
     r = scene.render
     r.engine = "CYCLES"
     r.use_file_extension = True
     r.use_sequencer = r.use_stamp = r.use_compositing = False
-    # Reuse static geometry between frames only for the bounded, built-in car.
-    r.use_persistent_data = job["series"].get("mode") == "racer" and job["count"] > 1
+    cache, gpu_oidn = render_options(scene, job)
+    r.use_persistent_data = cache
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode, r.image_settings.color_depth = "RGB", "8"
     quality = job["series"]
+    if quality.get("mode") in ("demo", "racer"):
+        r.image_settings.compression = 30
     size = quality["size"]
     r.resolution_x, r.resolution_y = size
     r.resolution_percentage = 100
     meta = {
         "backend": backend,
         "gpu": device,
+        "oidn_requested": "GPU" if gpu_oidn else "CPU",
+        "persistent_data": cache,
         "blender": bpy.app.version_string,
         "frames": [],
         "fps": job["fps"],
@@ -223,7 +238,7 @@ def draw(scene, job, root, backend, device):
         scene.cycles.use_adaptive_sampling = False
         scene.cycles.denoiser = "OPENIMAGEDENOISE"
         scene.cycles.use_denoising = True
-        scene.cycles.denoising_use_gpu = False
+        scene.cycles.denoising_use_gpu = gpu_oidn
         scene.cycles.samples, scene.cycles.max_bounces = quality["samples"], 4
         scene.cycles.time_limit = 0
         for layer in scene.view_layers:

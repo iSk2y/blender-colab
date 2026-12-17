@@ -180,6 +180,8 @@ def main(argv=None):
         f"{spec['samples']} 采样 · {spec['fps']} fps。"
     )
     print(f"保持原参数，start = {start}，frames = {spec['total']}。")
+    if "low_vram" in spec:
+        print("保持 low_vram =", spec["low_vram"])
     if gaps:
         if spec["mode"] not in protocol.DEMO_FRAMES:
             print(f"需要原输入包 colab-input-{spec['source'][:12]}.zip。结果包不含源工程。")

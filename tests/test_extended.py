@@ -87,6 +87,7 @@ class Quality(unittest.TestCase):
             {"resolution": "1080p"},
             {"source": "b" * 64},
             {"renderer": "2" * 64},
+            {"low_vram": True},
             {"info": dict(scene, fps=30)},
         ):
             with self.assertRaises(ValueError):
@@ -143,6 +144,9 @@ class Quality(unittest.TestCase):
 
     def test_form_and_input_defaults(self):
         form = build_notebook.FORM
+        self.assertIn("low_vram = False", form)
+        with self.assertRaises(ValueError):
+            runner.make_job(None, 1, 3, low_vram="False")
         for field in ("resolution", "samples", "batch", "resume_code", "seconds", '"textured"'):
             self.assertIn(field, form)
         self.assertIn('resume_code = ""', form)

@@ -105,6 +105,7 @@ def check_series(doc, done):
     limit = check_plan(spec["total"], spec["resolution"], spec["samples"], 48)
     check(
         spec["version"] == 3
+        and type(spec.get("low_vram", False)) is bool
         and (spec["mode"] in DEMO_FRAMES or spec["mode"] in ("project", "textured"))
         and all(re.fullmatch("[0-9a-f]{64}", spec[key]) for key in ("source", "renderer"))
         and type(spec["first"]) is int

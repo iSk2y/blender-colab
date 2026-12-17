@@ -40,6 +40,7 @@ BUNDLE = (
     "guide/plum-1080p.png",
     "guide/racer-720p.png",
     "guide/racer-48.mp4",
+    "guide/racer-benchmark.json",
     "guide/texture-25.mp4",
 )
 PROJECT = (

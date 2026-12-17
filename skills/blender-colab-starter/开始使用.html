@@ -158,6 +158,10 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <section id="resume"><span class="label">03　/　分批</span><h2>高清预设、断点和合片</h2><h3>试渲赛车的不同阶段</h3>
 <p>选 <code>mode=racer</code>，无需上传模型。把 <code>frames</code> 设为 1，<code>start</code> 设为 1、24 或 48，就可以单独看线框、过渡或全车漆。先用 360p、8 采样看构图。想复现<a href="guide/racer-720p.png">首帧参考图</a>，选 720p、16 采样。</p>
 <p>要做<a href="guide/racer-48.mp4">完整的 2 秒动画</a>，先根据单帧实测时间判断预算。保持 <code>start=1</code>、<code>frames=48</code>，先用 <code>batch=4</code>。每批下载后核对 ZIP，再填写续渲码。赛车与红梅的续渲码不能混用。旧任务请用开始任务时的 Notebook。</p>
+<h3>怎么判断是否值得上云</h3>
+<p>单帧适合看画质。比较速度时，预算允许再用 <code>start=1</code>、<code>frames=3</code>、<code>batch=3</code> 连渲。分开看首帧和后两帧均值。内置示例解析到完整的 Cycles 计时报告时，还会显示光线追踪和降噪用时，结果包的 <code>result.json</code> 里有 <code>cycles_profile</code>。上传的工程只记录请求的降噪设备和帧耗时，不开启调试日志。</p>
+<p>默认优先使用 GPU 降噪，内置多帧示例会复用场景数据。显存吃紧时，新任务勾选 <code>low_vram</code> 可改用 CPU 降噪并关闭缓存，可能明显变慢。已经开始的任务请保持同一版 Notebook 和同一设置。更改该选项需要开启新的序列。</p>
+<p><a href="guide/racer-benchmark.json">赛车对照记录</a>来自同一份工程副本，每组只测了前三帧。短任务需加上连接、准备、上传和下载时间。若本机速度足够，主要收益是腾出资源继续建模、剪辑或处理其他任务。</p>
 <h3>先决定画质</h3>
 <p>保留 <code>demo</code>、<code>frames = 1</code>、<code>start = 0</code>、<code>resolution = 360p</code>、<code>samples = 8</code> 试首张。看构图和光照后，再用要交付的画质试一帧。转到正式序列时另建空目录保存结果。</p>
 <table>
@@ -246,6 +250,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <h3>赛车样例的渲染记录</h3>
 <p>首帧 PNG 来自本地 CPU。视频使用同一份 Blender 4.5.9 场景，Cycles、AgX、1280 × 720、16 采样、4 次光线反弹。第 1–16 帧来自 Colab T4，第 17–48 帧由本地 Apple Metal 补齐。拼接后逐帧解码，48 帧与源片段一致。</p>
 <p>本次云端使用独立工程副本，控制器按每 8 帧取回一段，第二段取回后因剩余时间不足以稳定完成下一段而提前释放。公开笔记本通过表单和 ZIP 分批下载，已离线验证其内嵌赛车脚本，浏览器端的赛车下载流程待实测。</p>
+<p>同一份赛车副本在 T4 连渲第 1–3 帧，后两帧均值由 22.23 秒降至 2.37 秒。主要收益来自把 OIDN 降噪从 CPU 移到 GPU。相同优化下，Apple M4 实测 1.93 秒。每组只测一次，未计开机和传输。<a href="guide/racer-benchmark.json">逐帧记录</a> · <a href="guide/resume.md">怎么判断是否值得上云</a></p>
 <h3>RC2 的浏览器实测</h3>
 <p>以下数据对应上一版 RC2，不能代表 RC3 的高清速度。两个批次分别在新分配的 T4 上运行，使用 Blender 4.5.9 LTS、Cycles OptiX、AgX。下表从确认 GO 开始计时，不包含分配和释放时间，不能当作账单。</p>
 <table>

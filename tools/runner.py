@@ -284,7 +284,9 @@ def make_job(
     source=None,
     renderer=None,
     preset="demo",
+    low_vram=False,
 ):
+    require(type(low_vram) is bool, "low_vram 必须是布尔值。")
     cap = check_plan(count, resolution, samples, batch)
     if info is None:
         require(preset in DEMO_FRAMES, "未知示例。")
@@ -311,6 +313,7 @@ def make_job(
         "total": count,
         "resolution": resolution,
         "samples": samples,
+        "low_vram": low_vram,
         "canvas": canvas,
         "size": output_size(*canvas, resolution),
         "fps": fps,
@@ -342,7 +345,8 @@ def frame_status(job, rows, elapsed, current_elapsed=0):
     else:
         current = f"正在渲染第 {job['start'] + done} 帧"
         if done:
-            recent = rows[-3:]
+            # Start-up can dominate a short clip. Prefer subsequent observations once available.
+            recent = (rows[1:] or rows)[-3:]
             seconds = sum(row["seconds"] for row in recent) / len(recent)
             if current_elapsed > max(5, 1.5 * seconds):
                 eta = f"本帧较慢，已等 {int(current_elapsed)} 秒，完成后重新估算"
@@ -355,6 +359,43 @@ def frame_status(job, rows, elapsed, current_elapsed=0):
         f"[{bar}] {done * 100 // count:3d}%  {done}/{count}  {current}  "
         f"已用 {int(elapsed)} 秒  {eta}"
     )
+
+
+def timing_summary(rows):
+    if not rows or any("seconds" not in row for row in rows):
+        return ""
+    text = f"首帧 {rows[0]['seconds']:.2f} 秒"
+    if len(rows) == 1:
+        return text + "。单帧包含初始化，无法据此判断动画速度。"
+    later = rows[1:]
+    mean = sum(r["seconds"] for r in later) / len(later)
+    return text + f"，后续 {len(later)} 帧平均 {mean:.2f} 秒/帧。"
+
+
+def cycles_profile(log, count):
+    """Read only fixed tokens from complete, single-layer demo reports."""
+    rows, row = [], {}
+    try:
+        with log.open(errors="replace") as lines:
+            for raw in lines:
+                line = raw.strip()
+                if line == "Full path tracing report":
+                    row = {}
+                device = re.match(r"^Denoising on: .*\[(CPU|CUDA|OPTIX|METAL)(?:_|\])", line)
+                if device:
+                    row["oidn"] = "CPU" if device[1] == "CPU" else "GPU"
+                timing = re.fullmatch(r"(Path Tracing|Denoiser)\s+(\d+\.\d+)\s+\d+\.\d+", line)
+                if timing:
+                    key = "trace_s" if timing[1] == "Path Tracing" else "denoise_s"
+                    row[key] = float(timing[2])
+                if line.startswith("Time: ") and "(Saving: " in line:
+                    if len(row) != 3:
+                        return []
+                    rows.append(row)
+                    row = {}
+    except (OSError, ValueError):
+        return []
+    return rows if len(rows) == count else []
 
 
 def monitor(proc, folder, job, limit):
@@ -401,12 +442,14 @@ def launch(folder, binary, job):
         "--factory-startup",
         "--disable-autoexec",
         "-t",
-        "2",
+        "2" if job["custom"] else "4",
         "--python-exit-code",
         "1",
     ]
     if job["custom"]:
         cmd.append(folder / "scene.blend")
+    else:
+        cmd.append("--debug-cycles")
     cmd.extend(["-P", folder / "bc_render.py"])
     limit = job.get("seconds", RENDER_LIMIT)
     print(f"正在渲染。进度按已写入的帧计算，计时仅覆盖渲染，最多等待 {limit} 秒。", flush=True)
@@ -429,7 +472,7 @@ def launch(folder, binary, job):
         if b"NO_CYCLES_GPU" in tail:
             return "Cycles 未发现可用的 OptiX 或 CUDA 设备。" + GPU_HELP
         if b"out of memory" in tail.lower():
-            return "显存或内存不足，请精简场景"
+            return "显存或内存不足。先保存已有帧。另开任务可勾选 low_vram 或精简场景。"
         return "Blender 中断，请检查场景依赖及云端临时目录中的 blender.log，勿公开日志"
     return ""
 
@@ -511,6 +554,10 @@ def package(folder, job, warning, verify):
     complete = done == job["count"]
     spec = job["series"]
     require(doc["size"] == spec["size"] and doc["fps"] == spec["fps"], "渲染尺寸或帧率有误。")
+    if not job["custom"]:
+        profile = cycles_profile(folder / "blender.log", done)
+        if profile:
+            doc["cycles_profile"] = profile
     if complete and done > 1 and not warning:
         print("正在编码 MP4 并逐帧解码检查。", flush=True)
         try:
@@ -568,12 +615,14 @@ def interactive(
     batch=12,
     resume_code="",
     seconds=180,
+    low_vram=False,
 ):
     from google.colab import files
     from IPython.display import Image, display
 
     builtin = mode in DEMO_FRAMES
     require(builtin or mode in ("project", "textured"), "未知模式。")
+    require(type(low_vram) is bool, "low_vram 必须是布尔值。")
     require(type(seconds) is int and seconds in (60, 180, 300, 600), "请选择有效的单批渲染时限。")
     require(type(start) is int, "请输入整数起始帧。")
     cap = check_plan(count, resolution, samples, batch)
@@ -589,7 +638,9 @@ def interactive(
         if mode == "racer":
             scripts.append("bc_racer.py")
             source = hashlib.sha256(sources["bc_racer.py"].encode()).hexdigest()
-        job = make_job(None, *args, renderer=renderer, preset=mode, source=source)
+        job = make_job(
+            None, *args, renderer=renderer, preset=mode, source=source, low_vram=low_vram
+        )
         cap = job["count"]
         print("内置示例", "赛车" if mode == "racer" else "红梅", "· 无需上传工程。")
     base = Path("/content")
@@ -632,7 +683,9 @@ def interactive(
         require(
             bool(info.get("textures")) == (mode == "textured"), "所选模式与工程包的贴图信息不符。"
         )
-        job = make_job(info, *args, source=digest(folder / "scene.blend"), renderer=renderer)
+        job = make_job(
+            info, *args, source=digest(folder / "scene.blend"), renderer=renderer, low_vram=low_vram
+        )
     job["seconds"] = seconds
     spec = job["series"]
     print(
@@ -644,16 +697,35 @@ def interactive(
     began = time.monotonic()
     print("1/3 · 准备 Blender", flush=True)
     binary = setup(folder)
-    print(f"2/3 · 准备用时 {time.monotonic() - began:.1f} 秒。开始渲染。", flush=True)
+    prepared = time.monotonic()
+    print(f"2/3 · 准备用时 {prepared - began:.1f} 秒。开始渲染。", flush=True)
     try:
         warning = launch(folder, binary, job)
     except KeyboardInterrupt:
         warning = "收到停止指令，已终止渲染进程。正在打包已完成帧。"
     if warning:
         print(warning)
+    rendered = time.monotonic()
     print("3/3 · 检查渲染结果", flush=True)
     result, doc = package(folder, job, warning, verify)
-    elapsed = round(time.monotonic() - began)
+    packaged = time.monotonic()
+    elapsed = round(packaged - began)
+    if doc.get("cycles_profile"):
+        profile = doc["cycles_profile"]
+        window = profile[1:] or profile
+        trace = sum(p["trace_s"] for p in window) / len(window)
+        denoise = sum(p["denoise_s"] for p in window) / len(window)
+        devices = "/".join(sorted({p["oidn"] for p in window}))
+        label = "后续帧均值" if len(profile) > 1 else "首帧"
+        print(f"{label} · 光线追踪 {trace:.2f} 秒，{devices} 降噪 {denoise:.2f} 秒。")
+    elif "oidn_requested" in doc:
+        cache = "开" if doc["persistent_data"] else "关"
+        print(f"OIDN 降噪请求 {doc['oidn_requested']} · 跨帧缓存{cache}")
+    print(timing_summary(doc["frames"]))
+    print(
+        f"Blender 进程 {rendered - prepared:.1f} 秒，检查和打包 {packaged - rendered:.1f} 秒。"
+        "总计不含连接、上传或浏览器下载时间。"
+    )
     print(
         "本批齐全" if doc["complete"] else "本批部分完成",
         len(doc["frames"]),
