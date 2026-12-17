@@ -1,0 +1,6 @@
+interface:
+  display_name: "Blender Colab Starter"
+  short_description: "离线核对贴图与预算，用 Colab 分批渲染 Blender 并续渲合片"
+  default_prompt: "请用 $blender-colab-starter 检查我的工程能否在 Colab 试渲，只做离线检查。"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,23 @@
+{
+  "backend": "OPTIX",
+  "gpu": "Tesla T4",
+  "blender": "4.5.9 LTS",
+  "frames": [
+    {
+      "number": 1,
+      "seconds": 7.942
+    }
+  ],
+  "fps": 24,
+  "size": [
+    640,
+    360
+  ],
+  "view": "AgX",
+  "complete": true,
+  "start": 1,
+  "requested": 1,
+  "sha256": {
+    "frame-000.png": "e38f9dc02016c42a2734dc2d743199dfb965417d2d84f860ece5baa175f839f5"
+  }
+}
