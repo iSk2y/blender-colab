@@ -24,6 +24,7 @@ if "check_plan" not in globals():
     continuation, read_position = protocol.continuation, protocol.read_position
     parse_resume_code = protocol.parse_resume_code
     series_id = protocol.series_id
+    DEMO_FRAMES = protocol.DEMO_FRAMES
 
 RELEASE = "blender-4.5.9-linux-x64"
 SHA256 = "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d"
@@ -282,9 +283,18 @@ def make_job(
     resume_code="",
     source=None,
     renderer=None,
+    preset="demo",
 ):
     cap = check_plan(count, resolution, samples, batch)
-    scene = info if info is not None else {"first": 1, "last": 120, "fps": 24}
+    if info is None:
+        require(preset in DEMO_FRAMES, "未知示例。")
+        scene = {"first": 1, "last": DEMO_FRAMES[preset], "fps": 24}
+        if preset == "demo":
+            source = hashlib.sha256(b"starter-winter-plum-v3").hexdigest()
+        else:
+            require(source is not None, "缺少赛车脚本摘要。")
+    else:
+        scene = info
     first, last, fps = scene["first"], scene["last"], scene["fps"]
     require(type(start) is int and type(first) is int and type(last) is int, "帧号必须为整数。")
     if start == 0:
@@ -304,8 +314,8 @@ def make_job(
         "canvas": canvas,
         "size": output_size(*canvas, resolution),
         "fps": fps,
-        "mode": "demo" if info is None else ("textured" if info.get("textures") else "project"),
-        "source": hashlib.sha256(b"starter-winter-plum-v3").hexdigest() if info is None else source,
+        "mode": preset if info is None else ("textured" if info.get("textures") else "project"),
+        "source": source,
         "renderer": renderer or hashlib.sha256(RELEASE.encode()).hexdigest(),
     }
     offset, stop = read_position(spec, resume_code.strip())
@@ -562,19 +572,26 @@ def interactive(
     from google.colab import files
     from IPython.display import Image, display
 
-    require(mode in ("demo", "project", "textured"), "未知模式。")
+    builtin = mode in DEMO_FRAMES
+    require(builtin or mode in ("project", "textured"), "未知模式。")
     require(type(seconds) is int and seconds in (60, 180, 300, 600), "请选择有效的单批渲染时限。")
     require(type(start) is int, "请输入整数起始帧。")
     cap = check_plan(count, resolution, samples, batch)
-    if mode != "demo" and resume_code.strip():
+    if not builtin and resume_code.strip():
         parse_resume_code(resume_code.strip(), count)
     renderer = hashlib.sha256(
         (SHA256 + sources["bc_render.py"] + sources["bc_prepare.py"]).encode()
     ).hexdigest()
     args = (start, count, resolution, samples, batch, resume_code)
-    if mode == "demo":
-        job = make_job(None, *args, renderer=renderer)
+    scripts = ["bc_prepare.py", "bc_render.py"]
+    if builtin:
+        source = None
+        if mode == "racer":
+            scripts.append("bc_racer.py")
+            source = hashlib.sha256(sources["bc_racer.py"].encode()).hexdigest()
+        job = make_job(None, *args, renderer=renderer, preset=mode, source=source)
         cap = job["count"]
+        print("内置示例", "赛车" if mode == "racer" else "红梅", "· 无需上传工程。")
     base = Path("/content")
     gpu = preflight(base, cap)
     print("已连接", gpu, "。连接可能已消耗额度。请对照资源面板核对机型和费率。")
@@ -593,7 +610,7 @@ def interactive(
     )
     folder = Path(tempfile.mkdtemp(prefix="plum-", dir=base))
     print("云端临时目录", folder, flush=True)
-    if mode != "demo":
+    if not builtin:
         print("仅选本人导出的无私密信息、可上云的小包。选择文件会立即上传，误选后无法撤回。")
         consent = "UPLOAD"
         if mode == "textured":
@@ -622,7 +639,7 @@ def interactive(
         f"本批第 {job['start']} 至 {job['start'] + job['count'] - 1} 帧，"
         f"实际尺寸 {spec['size'][0]} × {spec['size'][1]}。"
     )
-    for name in ["bc_prepare.py", "bc_render.py"]:
+    for name in scripts:
         (folder / name).write_text(sources[name], encoding="utf8")
     began = time.monotonic()
     print("1/3 · 准备 Blender", flush=True)

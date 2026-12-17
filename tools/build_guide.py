@@ -34,7 +34,7 @@ def block(topic):
 
 html = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>雪中红梅 · Blender Colab Starter 入门</title>
+<meta name="referrer" content="no-referrer"><title>红梅与赛车 · Blender Colab Starter 入门</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f9f7f1;color:#142e36;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 main,header,footer{width:min(1080px,92%);margin:auto}header,footer{padding:19px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #ced6d1}a{color:#246169;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:#ab263d}nav{display:flex;flex-wrap:wrap;gap:20px}nav a{text-decoration:none;font-weight:600;font-size:14px}.hero{display:grid;grid-template-columns:1fr 1.16fr;gap:4%;align-items:center;padding:48px 0 30px}.label{font-size:12px;letter-spacing:.19em;font-weight:700;color:#a62d3f}h1,h2{font-family:Georgia,'Songti SC',STSong,serif;text-wrap:balance}h1{margin:.22em 0 .4em;font-size:clamp(34px,4.15vw,53px);line-height:1.22;letter-spacing:-.035em}h2{font-size:clamp(26px,3.35vw,38px);line-height:1.4;margin:0 0 18px}h3{font-size:21px;margin:34px 0 12px}h4{font-size:18px}p{margin:10px 0 15px}figure{margin:0}video,img{max-width:100%;height:auto;border-radius:9px}video{display:block;background:#123f48;width:100%;aspect-ratio:16/9}figcaption,footer{font-size:14px;color:#51676b}figcaption{margin-top:8px}.btn{display:inline-block;color:#fff;background:#973348;border-radius:7px;padding:9px 17px;text-decoration:none;font-weight:600;margin:8px 12px 8px 0}.btn:hover{color:white;background:#78273b}
@@ -52,6 +52,9 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <div><b>02　先跑一帧</b><p>检查预算，选标准 GPU。保留 <code>demo / 1 / 0</code>，点一次播放，核对连接费率后在下方输入 <code>GO</code> 并回车。</p></div>
 <div><b>03　取件并释放</b><p>下载后打开 ZIP，核实 PNG。结束时选择「断开连接并删除运行时」。<a href="guide/example-1.zip" download>查看单帧样本包</a></p></div></div>
 <p>RC3 新增高清画质、已打包的 PNG / JPEG、分批续渲与合片。<a href="guide/plum-720p.png">看 720p 原图</a> · <a href="guide/plum-1080p.png">看 1080p 原图</a> · <a href="guide/texture-25.mp4">看 25 帧贴图测试</a>。三项均来自本地 CPU 测试。</p>
+<section id="racer"><h2>从线框到车漆</h2>
+<video poster="guide/racer-720p.png" src="guide/racer-48.mp4" controls muted playsinline loop preload="none" aria-label="赛车绕拍，48 帧，2 秒"></video>
+<p>选 <code>mode=racer</code>，无需上传文件。先看第 1 帧，或跳到第 48 帧看完整车漆。<a href="#resume">分批试渲</a> · <a href="scripts/racer.py" download>下载 Blender 建模脚本</a></p></section>
 <section id="steps"><span class="label">01　/　RC2 网页实测截图</span><h2>从上传到取回文件</h2>@@STEPS@@</section>
 <section id="project"><span class="label">02　/　可选</span><h2>自己的工程能用吗？</h2>@@PROJECT@@</section>
 <section id="resume"><span class="label">03　/　分批</span><h2>高清预设、断点和合片</h2>@@RESUME@@</section>

@@ -42,6 +42,7 @@ BOXES = {"360p": (640, 360), "720p": (1280, 720), "1080p": (1920, 1080)}
 CAPS = {"360p": 48, "720p": 24, "1080p": 12}
 SAMPLES = (8, 16, 32, 64, 128)
 MAX_FRAMES = 2400
+DEMO_FRAMES = {"demo": 120, "racer": 48}
 
 
 def output_size(width, height, resolution):
@@ -104,9 +105,13 @@ def check_series(doc, done):
     limit = check_plan(spec["total"], spec["resolution"], spec["samples"], 48)
     check(
         spec["version"] == 3
-        and spec["mode"] in ("demo", "project", "textured")
+        and (spec["mode"] in DEMO_FRAMES or spec["mode"] in ("project", "textured"))
         and all(re.fullmatch("[0-9a-f]{64}", spec[key]) for key in ("source", "renderer"))
         and type(spec["first"]) is int
+        and (
+            spec["mode"] not in DEMO_FRAMES
+            or 1 <= spec["first"] <= DEMO_FRAMES[spec["mode"]] - spec["total"] + 1
+        )
         and type(spec["fps"]) in (float, int)
         and math.isfinite(spec["fps"])
         and 1 <= spec["fps"] <= 120

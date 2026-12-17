@@ -125,6 +125,22 @@ class Quality(unittest.TestCase):
             prompt.assert_not_called()
             files.upload.assert_not_called()
 
+    def test_racer_range_and_resume_are_bound_to_the_scene(self):
+        args = {"preset": "racer", "source": "c" * 64}
+        spec = runner.make_job(None, 0, 48, **args)["series"]
+        self.assertIn('"racer"', build_notebook.FORM)
+        code = verify.continuation(spec, 24)
+        take = runner.make_job(None, 0, 48, resume_code=code, **args)
+        self.assertEqual((take["start"], take["count"], take["custom"]), (25, 12, False))
+        self.assertEqual(runner.make_job(None, 48, 1, **args)["start"], 48)
+        for start, count in [(0, 49), (2, 48), (49, 1)]:
+            with self.assertRaises(ValueError):
+                runner.make_job(None, start, count, **args)
+        with self.assertRaises(ValueError):
+            runner.make_job(None, 0, 48, resume_code=code)
+        with self.assertRaises(ValueError):
+            runner.make_job(None, 0, 48, resume_code=code, preset="racer", source="d" * 64)
+
     def test_form_and_input_defaults(self):
         form = build_notebook.FORM
         for field in ("resolution", "samples", "batch", "resume_code", "seconds", '"textured"'):
@@ -200,6 +216,29 @@ class Quality(unittest.TestCase):
                 self.assertNotIn(kind, (b"tEXt", b"zTXt", b"iTXt", b"eXIf"))
                 cursor += 12 + int.from_bytes(data[cursor : cursor + 4], "big")
 
+    @unittest.skipUnless(shutil.which("ffprobe"), "needs ffprobe")
+    def test_racer_media(self):
+        guide = SKILL / "guide"
+        verify.check_png((guide / "racer-720p.png").read_bytes(), [1280, 720])
+        (stream,) = json.loads(
+            subprocess.check_output(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-count_frames",
+                    "-show_entries",
+                    "stream=width,height,codec_name,r_frame_rate,nb_read_frames",
+                    "-of",
+                    "json",
+                    str(guide / "racer-48.mp4"),
+                ]
+            )
+        )["streams"]
+        self.assertEqual(stream["codec_name"], "h264")
+        self.assertEqual([stream["width"], stream["height"]], [1280, 720])
+        self.assertEqual((stream["r_frame_rate"], stream["nb_read_frames"]), ("24/1", "48"))
+
     def test_release_includes_notebook_and_checksums(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             dist = Path(folder) / "release"
@@ -251,6 +290,19 @@ class Batches(unittest.TestCase):
         target = self.takes / f"download {self.serial}.zip"
         shutil.copyfile(path, target)
         return target, doc
+
+    def test_racer_checkpoint_does_not_ask_for_a_project_zip(self):
+        args = {"preset": "racer", "source": "a" * 64}
+        job = runner.make_job(None, 0, 48, **args)
+        self.draw(self.root, 1, 2)
+        path, doc = runner.package(self.root, job, "interrupted", verify.verify)
+        shutil.copyfile(path, self.takes / path.name)
+        self.assertEqual(resume.main([str(self.takes)]), 2)
+        self.assertNotIn("colab-input-", self.log.getvalue())
+        self.assertIn(doc["resume"], self.log.getvalue())
+        self.assertEqual(
+            runner.make_job(None, 0, 48, resume_code=doc["resume"], **args)["start"], 3
+        )
 
     def test_middle_gap_range_stops_before_good_frames(self):
         self.batch(10, 0, 2)

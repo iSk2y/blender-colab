@@ -169,6 +169,7 @@ class Checks(unittest.TestCase):
         for key, file in [
             ("bc_render.py", ROOT / "tools/render.py"),
             ("bc_prepare.py", SKILL / "scripts/prepare.py"),
+            ("bc_racer.py", SKILL / "scripts/racer.py"),
         ]:
             self.assertEqual(scope["scripts"][key], file.read_text(encoding="utf8"))
         files, display, received = Mock(), Mock(), []
@@ -182,6 +183,7 @@ class Checks(unittest.TestCase):
         def fake_launch(folder, binary, job):
             self.assertEqual(job["custom"], mode == "project")
             self.assertEqual((folder / "scene.blend").exists(), mode == "project")
+            self.assertEqual((folder / "bc_racer.py").exists(), mode == "racer")
             rendered(folder, job["start"], job["count"])
             return ""
 
@@ -217,6 +219,19 @@ class Checks(unittest.TestCase):
         files, received = self.simulate("demo", ["GO"])
         files.upload.assert_not_called()
         self.assertEqual(received[0]["start"], 1)
+
+    def test_racer_uses_only_bundled_assets(self):
+        files, received = self.simulate("racer", ["GO"])
+        files.upload.assert_not_called()
+        spec = received[0]["series"]
+        self.assertEqual(spec["mode"], "racer")
+        self.assertEqual(spec["source"], runner.digest(SKILL / "scripts/racer.py"))
+        self.assertEqual(spec["fps"], 24)
+
+    def test_racer_cancelled_before_installation(self):
+        files, received = self.simulate("racer", ["no"], stop=True)
+        files.upload.assert_not_called()
+        self.assertFalse(received)
 
     def test_custom_only_uploads_after_two_prompts(self):
         files, received = self.simulate("project", ["GO", "UPLOAD"])

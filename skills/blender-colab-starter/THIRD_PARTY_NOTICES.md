@@ -4,7 +4,8 @@
 
 ## 示例与界面
 
-- 红梅、积雪和棋盘格立方体均由本项目的程序生成。示例 PNG、MP4 和 ZIP 展示这些场景的渲染结果。
+- 红梅、积雪、赛车和棋盘格立方体均由本项目的程序生成。示例 PNG、MP4 和 ZIP 展示这些场景的渲染结果。
+- 仓库首页的赛车横幅是 AI 生成的概念插画。赛车案例通过 Blender 脚本独立建模，不使用横幅、外部车模或贴图库。双色环仅用于说明 Colab 渲染场景。
 - 教程中的 `home.png`、`browse.png`、`menu.png`、`runtime.png`、`go.png`、`result.png` 和 `files.png` 为 Google Colab 界面截图，仅作操作说明。界面、图标和商标归相应权利人所有。
 - README 引用 Google 托管的 [Open in Colab 徽章](https://colab.research.google.com/assets/colab-badge.svg)。Google Colab 的使用受 [Colab 服务条款](https://research.google.com/colaboratory/tos_v5.html) 和 [资源使用规则](https://research.google.com/colaboratory/faq.html) 约束。
 

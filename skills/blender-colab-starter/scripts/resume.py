@@ -181,7 +181,7 @@ def main(argv=None):
     )
     print(f"保持原参数，start = {start}，frames = {spec['total']}。")
     if gaps:
-        if spec["mode"] != "demo":
+        if spec["mode"] not in protocol.DEMO_FRAMES:
             print(f"需要原输入包 colab-input-{spec['source'][:12]}.zip。结果包不含源工程。")
         first, end = gaps[0]
         print(f"还缺 {len(gaps)} 段。先补第 {first + start} 到 {end + start - 1} 帧。")

@@ -1,6 +1,6 @@
 ---
 name: blender-colab-starter
-description: 帮初次使用 Google Colab 的用户以浏览器交互方式预览 Blender Cycles 场景。适合体验雪中红梅、检查可信小工程、准备渲染副本、评估单次用量、核对静态贴图、选择高清预设、分批续渲、排查下载和检查 PNG 或 MP4。不分配实例，不做无人值守渲染或远程登录。
+description: 帮初次使用 Google Colab 的用户以浏览器交互方式预览 Blender Cycles 场景。适合体验雪中红梅与橙色赛车、检查可信小工程、准备渲染副本、评估单次用量、核对静态贴图、选择高清预设、分批续渲、排查下载和检查 PNG 或 MP4。不分配实例，不做无人值守渲染或远程登录。
 ---
 
 # Blender Colab Starter
@@ -10,6 +10,7 @@ description: 帮初次使用 Google Colab 的用户以浏览器交互方式预�
 ## 先确定入口
 
 - **想体验**。先给 [离线示例图](assets/preview.png)，说明这是 Blender 4.5.9 在 CPU 上渲的示例帧。提供 [独立 Notebook](assets/Blender_Colab.ipynb)。用浏览器登录本人的 Google 账号，在 [Colab](https://colab.research.google.com/) 点「文件 → 上传笔记本」。先保持未连接。无需安装本地 Python、Blender、驱动或授权 CLI。
+- **想试赛车**。先展示[实渲首帧](guide/racer-720p.png)和 [2 秒动画](guide/racer-48.mp4)。选 `racer`，先试第 1 帧，24 和 48 是两个对照机位。无需上传模型。需要编辑时可在 Blender 4.5.9 中运行[建模脚本](scripts/racer.py)。连接前仍需核价和单次确认。
 - **自己的工程**。仅支持有权上云的可信、单场景、无外部依赖的小工程。先核实可写私有目录、源文件、版本、相机、内容授权和目标帧。默认不处理未知工程。用户仅问可行性时不创建文件。选择 360p / 720p / 1080p 与 8、16、32、64、128 采样，Cycles，RGB，不带音轨。以[画质与续渲](guide/resume.md)为准。
 - **仅查费用或下载失败**。不要连接。根据实际费率和预计总时长计算用量。排查下载先确认现有浏览器文件、Colab 文件栏和运行时状态。不要因看不到下载文件重跑。
 
@@ -31,7 +32,7 @@ description: 帮初次使用 Google Colab 的用户以浏览器交互方式预�
 
 ## 分批和续渲
 
-先读[画质和续渲](guide/resume.md)。红梅最多 120 帧，小工程最多 2400 帧。每批默认 12，按 360p / 720p / 1080p 至多 48 / 24 / 12。每次只跑一批。`frames` 为原始总帧数，`start` 为原始起点，0 代表工程首帧。时间轴要覆盖整段。每批保留 ZIP，`complete` 只指本批 PNG 是否齐全。先离线运行 `python3 -I -B scripts/resume.py "<folder>"`。有缺口时使用核对已收文件后得到的 BC3 续渲码，保持同一原始输入包、版本、起点、总帧数和画质。不要上传结果包。别用续渲码推断已收件。合片要全段齐全、Python 3.10+ 和支持 libx264 的 FFmpeg、ffprobe。用上述命令加 `--output "<new.mp4>"`。只在授权范围内写入新文件。
+先读[画质和续渲](guide/resume.md)。红梅最多 120 帧，赛车最多 48 帧，小工程最多 2400 帧。每批默认 12，按 360p / 720p / 1080p 至多 48 / 24 / 12。每次只跑一批。`frames` 为原始总帧数，`start` 为原始起点，0 代表工程首帧。时间轴要覆盖整段。每批保留 ZIP，`complete` 只指本批 PNG 是否齐全。先离线运行 `python3 -I -B scripts/resume.py "<folder>"`。有缺口时使用核对已收文件后得到的 BC3 续渲码，保持同一原始输入包、版本、起点、总帧数和画质。不要上传结果包。别用续渲码推断已收件。合片要全段齐全、Python 3.10+ 和支持 libx264 的 FFmpeg、ffprobe。用上述命令加 `--output "<new.mp4>"`。只在授权范围内写入新文件。
 
 ## 等待、换卡与复用
 

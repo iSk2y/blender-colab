@@ -193,7 +193,9 @@ def draw(scene, job, root, backend, device):
     r = scene.render
     r.engine = "CYCLES"
     r.use_file_extension = True
-    r.use_sequencer = r.use_stamp = r.use_compositing = r.use_persistent_data = False
+    r.use_sequencer = r.use_stamp = r.use_compositing = False
+    # Reuse static geometry between frames only for the bounded, built-in car.
+    r.use_persistent_data = job["series"].get("mode") == "racer" and job["count"] > 1
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode, r.image_settings.color_depth = "RGB", "8"
     quality = job["series"]
@@ -241,14 +243,25 @@ def draw(scene, job, root, backend, device):
         print("FRAME_OK", number, flush=True)
 
 
-def main():
-    job = json.loads((ROOT / "job.json").read_text())
-    s = bpy.context.scene if job["custom"] else demo()
+def load_scene(job):
+    mode = job["series"]["mode"]
+    if mode == "racer":
+        from bc_racer import build
+
+        s = build(factory=True)
+    else:
+        s = bpy.context.scene if job["custom"] else demo()
     info = inspect_scene(s, textures=job["series"]["mode"] == "textured", exported=True)
     if job["custom"] and job["scene"] != info:
         raise ValueError("SCENE_CHANGED")
     if not info["first"] <= job["start"] <= job["start"] + job["count"] - 1 <= info["last"]:
         raise ValueError("FRAME_RANGE")
+    return s
+
+
+def main():
+    job = json.loads((ROOT / "job.json").read_text())
+    s = load_scene(job)
     s.render.engine = "CYCLES"
     backend, name = enable_gpu(s)
     print("CYCLES_DEVICE", backend, name, flush=True)

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><title>雪中红梅 · Blender Colab Starter 入门</title>
+<meta name="referrer" content="no-referrer"><title>红梅与赛车 · Blender Colab Starter 入门</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f9f7f1;color:#142e36;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 main,header,footer{width:min(1080px,92%);margin:auto}header,footer{padding:19px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #ced6d1}a{color:#246169;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:#ab263d}nav{display:flex;flex-wrap:wrap;gap:20px}nav a{text-decoration:none;font-weight:600;font-size:14px}.hero{display:grid;grid-template-columns:1fr 1.16fr;gap:4%;align-items:center;padding:48px 0 30px}.label{font-size:12px;letter-spacing:.19em;font-weight:700;color:#a62d3f}h1,h2{font-family:Georgia,'Songti SC',STSong,serif;text-wrap:balance}h1{margin:.22em 0 .4em;font-size:clamp(34px,4.15vw,53px);line-height:1.22;letter-spacing:-.035em}h2{font-size:clamp(26px,3.35vw,38px);line-height:1.4;margin:0 0 18px}h3{font-size:21px;margin:34px 0 12px}h4{font-size:18px}p{margin:10px 0 15px}figure{margin:0}video,img{max-width:100%;height:auto;border-radius:9px}video{display:block;background:#123f48;width:100%;aspect-ratio:16/9}figcaption,footer{font-size:14px;color:#51676b}figcaption{margin-top:8px}.btn{display:inline-block;color:#fff;background:#973348;border-radius:7px;padding:9px 17px;text-decoration:none;font-weight:600;margin:8px 12px 8px 0}.btn:hover{color:white;background:#78273b}
@@ -18,6 +18,9 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <div><b>02　先跑一帧</b><p>检查预算，选标准 GPU。保留 <code>demo / 1 / 0</code>，点一次播放，核对连接费率后在下方输入 <code>GO</code> 并回车。</p></div>
 <div><b>03　取件并释放</b><p>下载后打开 ZIP，核实 PNG。结束时选择「断开连接并删除运行时」。<a href="guide/example-1.zip" download>查看单帧样本包</a></p></div></div>
 <p>RC3 新增高清画质、已打包的 PNG / JPEG、分批续渲与合片。<a href="guide/plum-720p.png">看 720p 原图</a> · <a href="guide/plum-1080p.png">看 1080p 原图</a> · <a href="guide/texture-25.mp4">看 25 帧贴图测试</a>。三项均来自本地 CPU 测试。</p>
+<section id="racer"><h2>从线框到车漆</h2>
+<video poster="guide/racer-720p.png" src="guide/racer-48.mp4" controls muted playsinline loop preload="none" aria-label="赛车绕拍，48 帧，2 秒"></video>
+<p>选 <code>mode=racer</code>，无需上传文件。先看第 1 帧，或跳到第 48 帧看完整车漆。<a href="#resume">分批试渲</a> · <a href="scripts/racer.py" download>下载 Blender 建模脚本</a></p></section>
 <section id="steps"><span class="label">01　/　RC2 网页实测截图</span><h2>从上传到取回文件</h2><h3>1　上传原文件</h3>
 <p>本页截图来自 RC2 浏览器实测。RC3 表单增加了分辨率、采样、每批帧数、时限和续渲码。第一次保留全部默认值。</p>
 <p>登录 <a href="https://colab.research.google.com/">Google Colab</a>。看到首页时点右侧的「上传笔记本」。若已经打开别的笔记本，可从「文件」菜单进入上传界面。</p>
@@ -152,7 +155,10 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <pre><code class="language-sh">&quot;&lt;Blender&gt;&quot; -b --factory-startup --disable-autoexec --python-exit-code 1 &quot;&lt;copy.blend&gt;&quot; -P scripts/prepare.py
 &quot;&lt;Blender&gt;&quot; -b --factory-startup --disable-autoexec --python-exit-code 1 &quot;&lt;copy.blend&gt;&quot; -P scripts/prepare.py -- --textures
 </code></pre></section>
-<section id="resume"><span class="label">03　/　分批</span><h2>高清预设、断点和合片</h2><h3>先决定画质</h3>
+<section id="resume"><span class="label">03　/　分批</span><h2>高清预设、断点和合片</h2><h3>试渲赛车的不同阶段</h3>
+<p>选 <code>mode=racer</code>，无需上传模型。把 <code>frames</code> 设为 1，<code>start</code> 设为 1、24 或 48，就可以单独看线框、过渡或全车漆。先用 360p、8 采样看构图。想复现<a href="guide/racer-720p.png">首帧参考图</a>，选 720p、16 采样。</p>
+<p>要做<a href="guide/racer-48.mp4">完整的 2 秒动画</a>，先根据单帧实测时间判断预算。保持 <code>start=1</code>、<code>frames=48</code>，先用 <code>batch=4</code>。每批下载后核对 ZIP，再填写续渲码。赛车与红梅的续渲码不能混用。旧任务请用开始任务时的 Notebook。</p>
+<h3>先决定画质</h3>
 <p>保留 <code>demo</code>、<code>frames = 1</code>、<code>start = 0</code>、<code>resolution = 360p</code>、<code>samples = 8</code> 试首张。看构图和光照后，再用要交付的画质试一帧。转到正式序列时另建空目录保存结果。</p>
 <table>
 <thead>
@@ -219,7 +225,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 </tbody>
 </table>
 <ul>
-<li><code>frames</code> 始终填<strong>原始总帧数</strong>，红梅最多 120 帧，自己的工程最多 2400 帧，且不能超过时间轴。<code>start</code> 是全段起点，填 0 代表工程首帧。<code>batch</code> 为 1–48 的整数，自动受分辨率和剩余帧数限制。<code>seconds</code> 可选 60 / 180 / 300 / 600，只管本批 Blender 渲染进程。不会自动续租、换卡、开下一批或关机。</li>
+<li><code>frames</code> 始终填<strong>原始总帧数</strong>，红梅最多 120 帧，赛车最多 48 帧，自己的工程最多 2400 帧，且不能超过时间轴。<code>start</code> 是全段起点，填 0 代表工程首帧。<code>batch</code> 为 1–48 的整数，自动受分辨率和剩余帧数限制。<code>seconds</code> 可选 60 / 180 / 300 / 600，只管本批 Blender 渲染进程。不会自动续租、换卡、开下一批或关机。</li>
 <li><strong>断点以下载到本机且校验通过的 ZIP 为准。</strong> 可控超时或手动停止渲染时会尝试打包写完的 PNG。没有完成首帧就没有新包。若运行时被强行回收，尚未下载的进度可能丢失。从本地最后一次保存的结果继续。</li>
 <li>原始输入 ZIP、Notebook 版本、画质、起点和总帧数要保持一致。续渲码只记录任务和范围，不验证你是否真的收到了文件。换运行时时重新选择同一输入 ZIP。不要把旧结果 ZIP 上传到 Colab。每批完成的多帧预览才会尝试附送 MP4。编码失败也能靠 PNG 合片。</li>
 <li><code>result.json</code> 的 <code>complete</code> 仅说明本批 PNG 是否齐全。<code>video</code> 说明本批是否另含 MP4。<code>resume</code> 为空表示本次范围结束。帧号以 <code>frames[].number</code> 为准，每包的文件序号重新从 000 开始，<strong>不要把所有包解压到同一目录</strong>。</li>
@@ -237,6 +243,9 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <p>退出码 0 表示全段齐全，2 表示还有缺口，1 表示有文件或环境问题。只有一个结果包时也可以运行 <code>python3 -I -B scripts/verify.py "preview.zip"</code>，对照本批页面显示的 SHA-256。RC2 样本只能用单包校验，无法续渲。</p>
 <p><strong>与费用有关的操作仍需单独决定。</strong> 本地检查、取续渲码和合片不会连接 Colab。结束时保存结果，尽快断开并删除本次运行时，在「管理会话」复查。</p></section>
 <section id="records"><span class="label">04　/　参考</span><h2>测试结果与预算</h2><p>预估单元 = 账户每小时费率 × <strong>连接总分钟数</strong> ÷ 60。准备、等待输入、渲染、编码和下载都要算。一次测试中 T4 费率为每小时 1.32 个单元，连接 6 分钟约 0.132 个单元。仅作参考，6 分钟没有内置自动断开。请按自己的账户核实。</p>
+<h3>赛车样例的渲染记录</h3>
+<p>首帧 PNG 来自本地 CPU。视频使用同一份 Blender 4.5.9 场景，Cycles、AgX、1280 × 720、16 采样、4 次光线反弹。第 1–16 帧来自 Colab T4，第 17–48 帧由本地 Apple Metal 补齐。拼接后逐帧解码，48 帧与源片段一致。</p>
+<p>本次云端使用独立工程副本，控制器按每 8 帧取回一段，第二段取回后因剩余时间不足以稳定完成下一段而提前释放。公开笔记本通过表单和 ZIP 分批下载，已离线验证其内嵌赛车脚本，浏览器端的赛车下载流程待实测。</p>
 <h3>RC2 的浏览器实测</h3>
 <p>以下数据对应上一版 RC2，不能代表 RC3 的高清速度。两个批次分别在新分配的 T4 上运行，使用 Blender 4.5.9 LTS、Cycles OptiX、AgX。下表从确认 GO 开始计时，不包含分配和释放时间，不能当作账单。</p>
 <table>

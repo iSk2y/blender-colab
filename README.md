@@ -2,7 +2,7 @@
 
 ![云海上方的 Colab 双色环下，蓝色线框逐渐变成橙色金属赛车](docs/blender-colab.png)
 
-*赛车为 AI 生成的概念图。查看 Colab T4 实渲的[红梅单帧](skills/blender-colab-starter/guide/t4.png)和 [12 帧动画](skills/blender-colab-starter/guide/example-12.mp4)。*
+*横幅是 AI 概念图。用 Blender 重建的赛车可以自己渲染，先看[实渲首帧](skills/blender-colab-starter/guide/racer-720p.png)或 [2 秒动画](skills/blender-colab-starter/guide/racer-48.mp4)。*
 
 **本地用 Blender 建模，交给 Google Colab 的 GPU 跑 Cycles。** 先用浏览器试渲一枝红梅，看看耗时和额度消耗，再决定要不要上传自己的小工程。分批渲染时，已下载的帧可以接着用。
 
@@ -17,6 +17,7 @@
 | 你想试什么 | 怎么做 | 需要准备什么 |
 | --- | --- | --- |
 | 第一张红梅 | 保留全部默认值 | 桌面浏览器、Google 账号和可用的 Colab NVIDIA GPU |
+| 橙色赛车 | 选 `racer`，先试第 1 帧 | 同上。两个示例都无需上传文件 |
 | 高清画质 | 选 360p / 720p / 1080p 和 8 / 16 / 32 / 64 / 128 采样 | 先用目标画质试一帧，横竖画幅自动适配 |
 | 自己的小场景 | 程序材质选 `project`，内嵌 PNG/JPEG 选 `textured` | 本地 Blender 4.5.9 LTS 和可信、可上云的工程副本 |
 | 分段动画 | 每次一批，下载后用续渲码接着做 | 本地 Python 3.10+ 可检查缺口，合片还需 FFmpeg 与 ffprobe |
@@ -29,6 +30,27 @@
 4. 等红梅出现。浏览器应下载 `preview.zip`，打开看 `frame-000.png` 和 `result.json`。如未收到，刷新左侧「文件」，到输出显示的 `plum-…` 目录下载。**取回后及时点「运行时 → 断开连接并删除运行时」并确认没有活动实例。失败或取消也要释放。只删除本次专用运行时。** 关标签页无法确认已释放。
 
 默认示例不会读取你的电脑、要求授权码或挂载 Drive。云端需要 Linux x86_64 和一张 NVIDIA GPU。首次安装或修复需 5 GB 可用空间，复用时需 1 GB。下载 [官方 Blender 4.5.9](https://download.blender.org/release/Blender4.5/) 并核对 [SHA-256](https://download.blender.org/release/Blender4.5/blender-4.5.9.sha256)，如缺共享库会从当前系统软件源补装图形依赖。优先 OptiX，其次 CUDA，找不到 GPU 就停止。降噪采用 CPU。
+
+## 试渲赛车
+
+![Blender 实渲第 1 帧，车尾是蓝色网格，车头是橙色金属漆](skills/blender-colab-starter/guide/racer-720p.png)
+
+*Blender 4.5.9 LTS · Cycles · AgX · 本地 CPU 实渲 · 1280 × 720 · 16 采样。*
+
+在上方笔记本里选 **`mode = racer`**。车身、轮毂、灯光、双环和天空都由 Python 在 Blender 里生成。横幅只提供设计参考，渲染过程中不读取图片。
+
+| 想看到的画面 | `start` | `frames` | `resolution` | `samples` |
+| --- | ---: | ---: | --- | ---: |
+| 快速看构图 | 1 | 1 | 360p | 8 |
+| 复现上面的首帧 | 1 | 1 | 720p | 16 |
+| 线框退到后轮 | 24 | 1 | 720p | 16 |
+| 完整车漆与车头反射 | 48 | 1 | 720p | 16 |
+
+**[看完整镜头](skills/blender-colab-starter/guide/racer-48.mp4)** · 48 帧，24 fps，2 秒，无声。镜头绕向车头，蓝色网格沿车身退去。想自己渲完整段，先测一帧并核对预算，再设 `start=1`、`frames=48`、`batch=4`。每批下载 ZIP 并按[续渲指南](skills/blender-colab-starter/guide/resume.md)接上，别把 `frames` 改成剩余帧数。
+
+这段动画的第 1–16 帧来自 Colab T4，第 17–48 帧由本地 Apple Metal 补齐。两端使用同一份场景、720p、16 采样和 4 次光线反弹。云端在限时内回传两段后就释放了实例。已有 GPU 的电脑建议先对照一帧，再决定是否值得上云。
+
+**想改车漆或机位**，在 Blender 4.5.9 的 Scripting 工作区打开[赛车脚本](skills/blender-colab-starter/scripts/racer.py)，运行一次即可新建独立场景。切到相机视图，用时间轴上的三个标记选帧，按 F12 渲染。另存为 `.blend` 即可继续编辑。
 
 ## 遇到 503 或 GPU 不可用
 
@@ -47,13 +69,15 @@
 
 要做 25 帧，`frames` 始终填 25，`batch` 填 12。第一次 `resume_code` 留空。逐批保存 ZIP 后把上一次输出的 BC3 续渲码填回去。若首批只渲完 5 帧，下一次将从第 6 帧接上。保持原输入包、Notebook、起点、画质与总帧数一致。不要把每批的 PNG 解压进同一个文件夹。
 
-- 红梅 1–120 帧，小工程 1–2400 帧，单次最多 48 / 24 / 12 帧，对应 360p / 720p / 1080p。只会执行本批，支持的渲染时限为 60、180、300 或 600 秒。手动中断或超时会尽量打包已完成的 PNG。**机器突然消失时只能依靠已下载的批次。**
+- 红梅 1–120 帧，赛车 1–48 帧，小工程 1–2400 帧，单次最多 48 / 24 / 12 帧，对应 360p / 720p / 1080p。只会执行本批，支持的渲染时限为 60、180、300 或 600 秒。手动中断或超时会尽量打包已完成的 PNG。**机器突然消失时只能依靠已下载的批次。**
 - 每批 ZIP 有独立回执。缺了中间一包时，先离线检查，按提示补缺口。检查和合片都不会连接网盘或 GPU。把同一段原始结果 ZIP 放在 `takes`，在仓库根目录运行以下命令。详见[完整步骤](skills/blender-colab-starter/guide/resume.md)。
 
 ```sh
 python3 -I -B skills/blender-colab-starter/scripts/resume.py takes
 python3 -I -B skills/blender-colab-starter/scripts/resume.py takes --output movie.mp4
 ```
+
+旧批次需要同一版本的笔记本。加入赛车之前开始的 RC3 任务可继续用[上一版 Notebook](https://github.com/iSk2y/blender-colab/blob/d211a49c7791bc2dda44aeb52750d3f152e83b83/skills/blender-colab-starter/assets/Blender_Colab.ipynb)。
 
 ## 用自己的文件
 
@@ -86,9 +110,13 @@ python3 -I -B skills/blender-colab-starter/scripts/resume.py takes --output movi
 
 ## 实测范围
 
+赛车的生成脚本已从 Notebook 中提取，在本地 Blender 里验证了第 1、24、48 帧。云端试渲使用同场景的独立工程副本，浏览器中的赛车模式尚未做端到端验收。
+
 ![RC3 720p 红梅和落雪](skills/blender-colab-starter/guide/plum-720p.png)
 
 *RC3 · 本地 Cycles CPU 参考帧，720p，8 采样。[1080p 实渲原图](skills/blender-colab-starter/guide/plum-1080p.png) · [贴图与续渲测试视频](skills/blender-colab-starter/guide/texture-25.mp4)*
+
+红梅的 Colab T4 实渲样例有[单帧](skills/blender-colab-starter/guide/t4.png)和 [12 帧动画](skills/blender-colab-starter/guide/example-12.mp4)。
 
 - RC2 曾在 Chrome 中分别用两台 T4 验证单帧和 12 帧的下载。[实测记录与样例](skills/blender-colab-starter/README.md)仅供估时。
 - RC3 使用本地 Blender 4.5.9 CPU 实渲红梅、两种内嵌图片、720p 和 1080p，完成断点检查及 25 帧合片。新版云端全流程、不同账号与发布后的入口仍需独立验收。高采样不保证更快，也不会补齐缺失的工程依赖。
@@ -113,6 +141,7 @@ GitHub 的按钮采用 [Colab 官方 GitHub 示例](https://github.com/googlecol
 
 ```sh
 "<Blender>" -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 -P tests/blender_smoke.py -- "<new-plum-directory>"
+"<Blender>" -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 -P tests/blender_racer.py -- "<new-racer-directory>"
 "<Blender>" -b --factory-startup --disable-autoexec -t 2 --python-exit-code 1 -P tests/blender_hd.py -- "<new-texture-directory>"
 python3 -B tests/verify_hd.py "<new-texture-directory>" "<new-check-directory>"
 ```

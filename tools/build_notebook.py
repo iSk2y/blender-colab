@@ -8,7 +8,7 @@ SKILL = ROOT / "skills" / "blender-colab-starter"
 TARGET = SKILL / "assets" / "Blender_Colab.ipynb"
 NOTICES = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 
-GUIDE = """# 雪中红梅 · 用 Colab 试一帧 Blender
+GUIDE = """# 用 Colab 渲染 Blender · 雪中红梅与橙色赛车
 
 **先看预算，再连接。** GPU 从连接起就可能消耗计算单元。免费资源、机型和时长均无保证。确认自己能接受的机型、最高时长与额度。设置手机计时提醒。只接受确定免费且无法核实时，请保持断开。不要为了查价而点播放。无需购买、绑卡、粘贴授权码或挂载网盘。
 
@@ -27,10 +27,16 @@ GUIDE = """# 雪中红梅 · 用 Colab 试一帧 Blender
 4. 核对浏览器里的 **preview.zip** 或带帧范围的 ZIP。没弹下载时刷新左侧「文件」，进入本次显示的 plum- 开头的目录手动下载。若预算内还计划在同一会话测试 12 帧，先保存单帧，再修改 frames 运行并重新确认 GO。安装目录校验通过会跳过下载和解压。校验失败会停下，重装前要重新确认预算。每批有独立结果目录。
 5. **取回文件后及时选择「运行时 → 断开连接并删除运行时」**。失败或取消也请释放。保留连接仍可能计量，不要为了缓存空等。内核重启后需要重新安装。
 
+### 试渲赛车
+
+在下方把 `mode` 改为 `racer`，无需上传文件。先选 `frames=1`、`start=1`、`360p`、8 采样看构图。改成 `start=48` 可看全车漆。高清参考图用 `720p`、16 采样。
+
+完整镜头为 48 帧，24 fps，约 2 秒，线框从车门退向车尾。先确认预算，再设 `start=1`、`frames=48`、`batch=4`。每次下载并核对 ZIP 后，用续渲码继续下一批。赛车比红梅更耗时，请先测一帧。
+
 ### 高清、贴图与续渲
 
 - **第一次保留默认值。** `resolution` 为 360p、720p 或 1080p，长短边分别适配，保留横竖比例，尺寸取偶数。示例在 720p 输出 1280 × 720，在 1080p 输出 1920 × 1080。采样 `samples` 从 8 到 128。先试一帧确定预算，画质越高，第一帧等待和下载量可能越大。
-- **分批保存。** `frames` 为全段总帧数，红梅可选 1–120，自有工程最多 2400。起始帧 `start` 填 0 表示从工程第一帧开始。`batch` 为本次最多渲几帧，默认 12，三档分辨率每批至多 48 / 24 / 12 帧，填大时自动缩小。每次点击仅跑一批。完成的多帧批次会尝试附送无声 H.264。本批渲染进程限时 `seconds`，默认 180 秒。准备、编码和连接另计，**没有费用硬上限**。
+- **分批保存。** `frames` 为全段总帧数，红梅可选 1–120，赛车可选 1–48，自有工程最多 2400。起始帧 `start` 填 0 表示从工程第一帧开始。`batch` 为本次最多渲几帧，默认 12，三档分辨率每批至多 48 / 24 / 12 帧，填大时自动缩小。每次点击仅跑一批。完成的多帧批次会尝试附送无声 H.264。本批渲染进程限时 `seconds`，默认 180 秒。准备、编码和连接另计，**没有费用硬上限**。
 - **续渲示例。** 填 `frames=25`、`batch=12`，第一次 `resume_code` 留空。每批保存好 ZIP 后，复制输出的 BC3 开头整行至 `resume_code`，保持原工程包、起点、总帧数和画质，再确认预算和 GO。正常会得到 12 + 12 + 1 帧。可改每批大小和时限。停渲时尽量保留已完成帧，实例突然消失只保证已下载的包。用 Starter 工具包中的本地 `scripts/resume.py` 检查断点和合片，无需上传旧帧或挂载网盘。
 - **自有工程。** 连接前先在 Blender 4.5.9 LTS 中用配套的 prepare.py 导出并审查。无图用 `project`，仅小型内嵌 PNG/JPEG 用 `textured`。上传前分别需输入 UPLOAD 或 UPLOAD TEXTURES。选择文件时立即上传，云端检查无法替你保护隐私。仅选择本人核准的 colab-input- 开头 ZIP。续渲时仍选第一次的同一个输入包。禁止上传未知工程、原始私人素材或无权分享的文件。
 
@@ -38,7 +44,7 @@ GUIDE = """# 雪中红梅 · 用 Colab 试一帧 Blender
 """
 
 FORM = """# @title 试渲预览 · 第一次保持 demo / 1 / 0
-mode = "demo"  # @param ["demo", "project", "textured"]
+mode = "demo"  # @param ["demo", "racer", "project", "textured"]
 frames = 1  # @param {type:"integer"}
 start = 0  # @param {type:"integer"}
 resolution = "360p"  # @param ["360p", "720p", "1080p"]
@@ -70,6 +76,7 @@ def code():
     runner = (ROOT / "tools/runner.py").read_text(encoding="utf8")
     sources = {
         "bc_prepare.py": SKILL / "scripts/prepare.py",
+        "bc_racer.py": SKILL / "scripts/racer.py",
         "bc_render.py": ROOT / "tools/render.py",
     }
     embedded = "scripts = {}\n"

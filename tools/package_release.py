@@ -19,6 +19,7 @@ BUNDLE = (
     "assets/Blender_Colab.ipynb",
     "assets/preview.png",
     "scripts/prepare.py",
+    "scripts/racer.py",
     "scripts/verify.py",
     "scripts/resume.py",
     "guide/steps.md",
@@ -37,6 +38,8 @@ BUNDLE = (
     "guide/result.json",
     "guide/plum-720p.png",
     "guide/plum-1080p.png",
+    "guide/racer-720p.png",
+    "guide/racer-48.mp4",
     "guide/texture-25.mp4",
 )
 PROJECT = (
@@ -47,6 +50,7 @@ PROJECT = (
     "README.md",
     "docs/blender-colab.png",
     "tests/blender_smoke.py",
+    "tests/blender_racer.py",
     "tests/blender_hd.py",
     "tests/verify_hd.py",
     "tests/test_extended.py",
@@ -71,7 +75,11 @@ def collect():
     items = {}
     for name in PROJECT:
         p = ROOT / name
-        maximum = 3 * 1024**2 if name == f"{SKILL}/guide/plum-1080p.png" else 1024**2
+        maximum = {
+            f"{SKILL}/guide/plum-1080p.png": 3 * 1024**2,
+            f"{SKILL}/guide/racer-720p.png": 2 * 1024**2,
+            f"{SKILL}/guide/racer-48.mp4": 2 * 1024**2,
+        }.get(name, 1024**2)
         if not p.is_file() or p.resolve() != p or p.stat().st_size > maximum:
             raise ValueError(f"Missing, linked or oversized entry: {name}")
         data = p.read_bytes()
