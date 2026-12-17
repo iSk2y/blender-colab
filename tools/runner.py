@@ -606,91 +606,34 @@ def package(folder, job, warning, verify):
     return result, doc
 
 
-def interactive(
-    mode,
-    count,
-    start,
-    sources,
-    verify,
-    resolution="360p",
-    samples=8,
-    batch=12,
-    resume_code="",
-    seconds=180,
-    low_vram=False,
-):
-    from google.colab import files
-    from IPython.display import Image, display
+def renderer_digest(sources):
+    return hashlib.sha256(
+        (SHA256 + sources["bc_render.py"] + sources["bc_prepare.py"]).encode()
+    ).hexdigest()
 
-    builtin = mode in DEMO_FRAMES
-    require(builtin or mode in ("project", "textured"), "未知模式。")
+
+def builtin_job(mode, args, sources, low_vram):
+    """Job for the generated scenes. Returns the job and the scripts to stage."""
+    scripts = ["bc_prepare.py", "bc_render.py"]
+    source = None
+    if mode == "racer":
+        scripts.append("bc_racer.py")
+        source = hashlib.sha256(sources["bc_racer.py"].encode()).hexdigest()
+    job = make_job(
+        None, *args, renderer=renderer_digest(sources), preset=mode, source=source, low_vram=low_vram
+    )
+    return job, scripts
+
+
+def check_options(mode, start, seconds, low_vram):
+    require(mode in DEMO_FRAMES or mode in ("project", "textured"), "未知模式。")
     require(type(low_vram) is bool, "low_vram 必须是布尔值。")
     require(type(seconds) is int and seconds in (60, 180, 300, 600), "请选择有效的单批渲染时限。")
     require(type(start) is int, "请输入整数起始帧。")
-    cap = check_plan(count, resolution, samples, batch)
-    print(f"Blender Colab Starter · Notebook v{NOTEBOOK_VERSION}")
-    if not builtin and resume_code.strip():
-        # Size the encoder check by what is left, so a final single frame needs no FFmpeg.
-        offset, end = parse_resume_code(resume_code.strip(), count)
-        cap = min(cap, end - offset)
-    renderer = hashlib.sha256(
-        (SHA256 + sources["bc_render.py"] + sources["bc_prepare.py"]).encode()
-    ).hexdigest()
-    args = (start, count, resolution, samples, batch, resume_code)
-    scripts = ["bc_prepare.py", "bc_render.py"]
-    if builtin:
-        source = None
-        if mode == "racer":
-            scripts.append("bc_racer.py")
-            source = hashlib.sha256(sources["bc_racer.py"].encode()).hexdigest()
-        job = make_job(
-            None, *args, renderer=renderer, preset=mode, source=source, low_vram=low_vram
-        )
-        cap = job["count"]
-        print("内置示例", "赛车" if mode == "racer" else "红梅", "· 无需上传工程。")
-    base = Path("/content")
-    gpu = preflight(base, cap)
-    print("已连接", gpu, "。连接可能已消耗额度。请对照资源面板核对机型和费率。")
-    if (base.resolve(), RELEASE, SHA256) in _BC_INSTALLS:
-        print("本次计划复用已安装的 Blender，复核失败会停止。")
-    else:
-        print("本次需要下载安装 Blender，请为准备和下载预留预算。")
-    print(
-        f"{resolution} · {samples} 采样 · 全段 {count} 帧，本批最多 {cap} 帧。"
-        f"渲染限 {seconds} 秒，准备、编码、下载和等待另计。不会自动续跑。"
-    )
-    print("每小时费率 × 本次连接总分钟数 ÷ 60 = 预计计算单元。")
-    require(
-        input("本人已核对预算，同意用当前 GPU 试渲本批，请输入 GO，其他输入停止。").strip() == "GO",
-        "已停止，未下载 Blender。",
-    )
-    folder = Path(tempfile.mkdtemp(prefix="plum-", dir=base))
-    print("云端临时目录", folder, flush=True)
-    if not builtin:
-        print("仅选本人导出的无私密信息、可上云的小包。选择文件会立即上传，误选后无法撤回。")
-        consent = "UPLOAD"
-        if mode == "textured":
-            consent = "UPLOAD TEXTURES"
-            print("此模式会上传内嵌贴图原始字节及可能残留的元数据。先检查版权与隐私。")
-        else:
-            print("普通工程模式禁止贴图包。请不要选择含贴图的 ZIP。")
-        require(
-            input(f"已检查内容和授权请输入 {consent}，其他输入取消。").strip() == consent,
-            "已取消上传。",
-        )
-        incoming = folder / "incoming"
-        incoming.mkdir()
-        uploaded = files.upload(target_dir=str(incoming))
-        require(len(uploaded) == 1, "请选择一个包。")
-        name = Path(next(iter(uploaded))).name
-        info = accept_bundle(incoming / name, folder)
-        del uploaded
-        require(
-            bool(info.get("textures")) == (mode == "textured"), "所选模式与工程包的贴图信息不符。"
-        )
-        job = make_job(
-            info, *args, source=digest(folder / "scene.blend"), renderer=renderer, low_vram=low_vram
-        )
+
+
+def render_batch(folder, job, scripts, sources, verify, seconds):
+    """Shared by the notebook and the agent CLI: stage, render, package, report."""
     job["seconds"] = seconds
     spec = job["series"]
     print(
@@ -741,6 +684,93 @@ def interactive(
         elapsed,
         "秒。",
     )
+    timing = {
+        "prepare_s": round(prepared - began, 1),
+        "blender_s": round(rendered - prepared, 1),
+        "package_s": round(packaged - rendered, 1),
+    }
+    return result, doc, timing
+
+
+def interactive(
+    mode,
+    count,
+    start,
+    sources,
+    verify,
+    resolution="360p",
+    samples=8,
+    batch=12,
+    resume_code="",
+    seconds=180,
+    low_vram=False,
+):
+    from google.colab import files
+    from IPython.display import Image, display
+
+    builtin = mode in DEMO_FRAMES
+    check_options(mode, start, seconds, low_vram)
+    cap = check_plan(count, resolution, samples, batch)
+    print(f"Blender Colab Starter · Notebook v{NOTEBOOK_VERSION}")
+    if not builtin and resume_code.strip():
+        # Size the encoder check by what is left, so a final single frame needs no FFmpeg.
+        offset, end = parse_resume_code(resume_code.strip(), count)
+        cap = min(cap, end - offset)
+    args = (start, count, resolution, samples, batch, resume_code)
+    scripts = ["bc_prepare.py", "bc_render.py"]
+    if builtin:
+        job, scripts = builtin_job(mode, args, sources, low_vram)
+        cap = job["count"]
+        print("内置示例", "赛车" if mode == "racer" else "红梅", "· 无需上传工程。")
+    base = Path("/content")
+    gpu = preflight(base, cap)
+    print("已连接", gpu, "。连接可能已消耗额度。请对照资源面板核对机型和费率。")
+    if (base.resolve(), RELEASE, SHA256) in _BC_INSTALLS:
+        print("本次计划复用已安装的 Blender，复核失败会停止。")
+    else:
+        print("本次需要下载安装 Blender，请为准备和下载预留预算。")
+    print(
+        f"{resolution} · {samples} 采样 · 全段 {count} 帧，本批最多 {cap} 帧。"
+        f"渲染限 {seconds} 秒，准备、编码、下载和等待另计。不会自动续跑。"
+    )
+    print("每小时费率 × 本次连接总分钟数 ÷ 60 = 预计计算单元。")
+    require(
+        input("本人已核对预算，同意用当前 GPU 试渲本批，请输入 GO，其他输入停止。").strip() == "GO",
+        "已停止，未下载 Blender。",
+    )
+    folder = Path(tempfile.mkdtemp(prefix="plum-", dir=base))
+    print("云端临时目录", folder, flush=True)
+    if not builtin:
+        print("仅选本人导出的无私密信息、可上云的小包。选择文件会立即上传，误选后无法撤回。")
+        consent = "UPLOAD"
+        if mode == "textured":
+            consent = "UPLOAD TEXTURES"
+            print("此模式会上传内嵌贴图原始字节及可能残留的元数据。先检查版权与隐私。")
+        else:
+            print("普通工程模式禁止贴图包。请不要选择含贴图的 ZIP。")
+        require(
+            input(f"已检查内容和授权请输入 {consent}，其他输入取消。").strip() == consent,
+            "已取消上传。",
+        )
+        incoming = folder / "incoming"
+        incoming.mkdir()
+        uploaded = files.upload(target_dir=str(incoming))
+        require(len(uploaded) == 1, "请选择一个包。")
+        name = Path(next(iter(uploaded))).name
+        info = accept_bundle(incoming / name, folder)
+        del uploaded
+        require(
+            bool(info.get("textures")) == (mode == "textured"), "所选模式与工程包的贴图信息不符。"
+        )
+        job = make_job(
+            info,
+            *args,
+            source=digest(folder / "scene.blend"),
+            renderer=renderer_digest(sources),
+            low_vram=low_vram,
+        )
+    result, doc, _ = render_batch(folder, job, scripts, sources, verify, seconds)
+    spec = job["series"]
     print("下载", result, "SHA-256", digest(result))
     if doc["resume"]:
         print(
@@ -753,3 +783,60 @@ def interactive(
     display(Image(filename=str(folder / "frame-000.png")))
     files.download(str(result))
     print("已请求浏览器下载。请打开本地 ZIP 核对文件。未收到时从左侧「文件」手动下载上面的 ZIP。")
+
+
+def headless(params, sources, verify):
+    """Agent CLI entry. The local cloud.py holds the approved quote; this only renders.
+
+    The bundle, if any, was uploaded by `colab upload` after the user approved it.
+    Prints one BC_RESULT line with JSON that cloud.py parses.
+    """
+    mode = params["mode"]
+    count, start = params["frames"], params["start"]
+    resolution, samples = params["resolution"], params["samples"]
+    batch, seconds = params["batch"], params["seconds"]
+    low_vram, resume_code = params["low_vram"], params.get("resume_code", "")
+    check_options(mode, start, seconds, low_vram)
+    cap = check_plan(count, resolution, samples, batch)
+    print(f"Blender Colab Starter · agent v{NOTEBOOK_VERSION}", flush=True)
+    args = (start, count, resolution, samples, batch, resume_code)
+    base = Path("/content")
+    folder = Path(tempfile.mkdtemp(prefix="bc-", dir=base))
+    if mode in DEMO_FRAMES:
+        job, scripts = builtin_job(mode, args, sources, low_vram)
+        cap = job["count"]
+    else:
+        if resume_code.strip():
+            offset, end = parse_resume_code(resume_code.strip(), count)
+            cap = min(cap, end - offset)
+        bundle = Path(params["bundle"])
+        require(bundle.parent == base / "bc-input", "工程包位置不符。")
+        info = accept_bundle(bundle, folder)
+        require(bool(info.get("textures")) == (mode == "textured"), "所选模式与工程包的贴图信息不符。")
+        scripts = ["bc_prepare.py", "bc_render.py"]
+        job = make_job(
+            info,
+            *args,
+            source=digest(folder / "scene.blend"),
+            renderer=renderer_digest(sources),
+            low_vram=low_vram,
+        )
+        cap = job["count"]
+    gpu = preflight(base, cap)
+    print("GPU", gpu, flush=True)
+    result, doc, timing = render_batch(folder, job, scripts, sources, verify, seconds)
+    report = {
+        "gpu": gpu,
+        "zip": str(result),
+        "bytes": result.stat().st_size,
+        "sha256": digest(result),
+        "complete": doc["complete"],
+        "frames": len(doc["frames"]),
+        "start": job["start"],
+        "resume": doc["resume"],
+        "timing": timing,
+        "frame_s": [round(r.get("seconds", 0), 2) for r in doc["frames"] if isinstance(r, dict)],
+        "notebook": NOTEBOOK_VERSION,
+    }
+    print("BC_RESULT " + json.dumps(report), flush=True)
+    return report

@@ -44,7 +44,7 @@ SAMPLES = (8, 16, 32, 64, 128)
 MAX_FRAMES = 2400
 DEMO_FRAMES = {"demo": 120, "racer": 48}
 # Bump with each tagged release. Resume codes name the release that can continue them.
-NOTEBOOK_VERSION = "1.0.0"
+NOTEBOOK_VERSION = "1.1.0"
 HOME = "iSk2y/blender-colab"
 NOTEBOOK_PATH = "skills/blender-colab-starter/assets/Blender_Colab.ipynb"
 LEGACY_HELP = "这是 v1.0.0 之前的续渲码。请用 README「旧版本任务」里列出的原 Notebook 继续。"

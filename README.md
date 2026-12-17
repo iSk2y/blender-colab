@@ -7,10 +7,10 @@
 *横幅是 AI 概念图。赛车本身由 Python 在 Blender 里生成，可以直接渲染。[看实渲效果](#实际效果)*
 
 <!-- colab-launch -->
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iSk2y/blender-colab/blob/v1.0.0/skills/blender-colab-starter/assets/Blender_Colab.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iSk2y/blender-colab/blob/v1.1.0/skills/blender-colab-starter/assets/Blender_Colab.ipynb)
 <!-- colab-launch -->
 
-按钮固定打开 **v1.0.0** 稳定版。分批渲染的续渲码绑定版本，仓库后续更新不会让进行中的任务失效。**连接 GPU 就可能消耗计算单元，请先核对预算。**
+按钮固定打开 **v1.1.0** 稳定版。分批渲染的续渲码绑定版本，仓库后续更新不会让进行中的任务失效。**连接 GPU 就可能消耗计算单元，请先核对预算。**
 
 ## 快速开始
 
@@ -123,6 +123,20 @@ python3 -I -B skills/blender-colab-starter/scripts/resume.py takes --output movi
 **Agent 辅助**　支持 Agent Skills 的工具可导入 [blender-colab-starter](skills/blender-colab-starter) 文件夹，或让助手读取其中的 `SKILL.md` 做离线预检。它不会替你连接 GPU、上传文件或确认 GO。
 
 > 请按 blender-colab-starter 的 SKILL.md 帮我离线检查这个工程是否适合 Colab。列出阻塞点和预计额度，费率未知就注明。不要连接 GPU 或上传文件。
+
+**Agent 模式（命令行，实验中）**　网页 Notebook 适合人，命令行更适合 Agent。[`scripts/cloud.py`](skills/blender-colab-starter/scripts/cloud.py) 只调用 Google 官方 [google-colab-cli](https://github.com/googlecolab/google-colab-cli) 的公开命令（固定 0.8.1），走完 计划 → 报价 → 你确认 → 开机 → 分批渲染 → 分块下载并校验 SHA-256 → 释放。续渲码和 Notebook 通用。
+
+- 先在终端本人授权一次：`uvx --from google-colab-cli==0.8.1 colab usage`。令牌存在系统钥匙串，脚本不读取。授权页只需勾选 Colab 和邮箱，不必给 Drive 或 Cloud 权限。
+- 只支持 macOS 和 Linux，且**计算单元余额必须为正**。Colab FAQ 规定免费用户不得绕开 Notebook 界面，余额为 0 时请用网页版。付费用户用命令行的边界条款没有明说，请自行阅读 [Colab FAQ](https://research.google.com/colaboratory/faq.html)。
+- 每份报价只能用一次，30 分钟内有效，任务改动即作废。到时限或预算先到者为准，自动释放。遇到 503 不重试、不换卡。
+
+```sh
+S=skills/blender-colab-starter/scripts
+python3 $S/cloud.py doctor
+python3 $S/cloud.py plan --mode racer --frames 48 --start 1 --resolution 720p --samples 16 --batch 12 --out job
+python3 $S/cloud.py quote job --max-minutes 25 --budget 0.6   # 把报价原文给本人确认
+python3 $S/cloud.py run job --approved-quote <ref>            # 加 --confirm 则要求本人在终端输入
+```
 
 ## 常见问题
 

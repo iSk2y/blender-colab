@@ -1,6 +1,6 @@
 ---
 name: blender-colab-starter
-description: 帮初次使用 Google Colab 的用户以浏览器交互方式预览 Blender Cycles 场景。适合体验雪中红梅与橙色赛车、检查可信小工程、准备渲染副本、评估单次用量、核对静态贴图、选择高清预设、分批续渲、排查下载和检查 PNG 或 MP4。不分配实例，不做无人值守渲染或远程登录。
+description: 帮初次使用 Google Colab 的用户以浏览器交互方式预览 Blender Cycles 场景。适合体验雪中红梅与橙色赛车、检查可信小工程、准备渲染副本、评估单次用量、核对静态贴图、选择高清预设、分批续渲、排查下载和检查 PNG 或 MP4。默认不分配实例；只有用户明确确认 cloud.py 报价后，才可用 Agent 模式代开一台 GPU 跑完一次报价内的批次。不做远程登录。
 ---
 
 # Blender Colab Starter
@@ -29,6 +29,16 @@ description: 帮初次使用 Google Colab 的用户以浏览器交互方式预�
 每次先列出一台拟用的 GPU、分辨率、采样、总帧数、本批最多帧数、包含准备及下载的总时限、当前可核实的费率和预算。估算单元为每小时单元乘总分钟再除以 60，未知必须明示。空闲速率 0 不能证明下次免费。连接前无法核价时，不能靠启动运行时来试探免费。涉及扣单元、费用或无法确认免费，就等待用户本次明确同意。仅接受确定免费且无法证明、预算不足或需要额外付费时停在离线步骤。不代为开机、购买、提额、换机、重试或自动续跑。
 
 本人确认后自行在 Colab 用未挂载 Drive 的新托管运行时选择可接受的 NVIDIA GPU。**连接本身便可能计量**。设外部计时提醒。先用 `demo`、`1`、`0`。无图片的工程选 `project`，本人输入 UPLOAD。仅在明确包含已核准贴图时选 `textured`，本人输入 UPLOAD TEXTURES。选择文件即上传。不要代填 GO 或上传确认。无 GPU 则停止。单批 60、180、300 或 600 秒的保护只限渲染进程，默认 180 秒，不覆盖整机费用。中断或预算到点立即检查和释放。
+
+## Agent 模式（cloud.py）
+
+仅在用户要求用命令行或 Agent 代跑时使用。macOS 或 Linux，用户已用 `colab usage` 自行授权，余额为正。
+
+1. `python3 -I -B scripts/cloud.py doctor`，确认 CLI 版本和余额。不读、不打印、不索取令牌。
+2. `plan` 写任务，`quote --max-minutes N --budget U` 出报价。**把报价块原文转给用户，等用户本次明确同意**。不要自己决定 ref，不要沿用旧报价。
+3. 同意后 `run <dir> --approved-quote <ref>`。每份报价只分配一次。失败、503 或超时不重试、不换卡，重新报价并再次确认。
+4. 结束看 `result.json`：`released` 必须为 true，否则立即 `cloud.py status` 和 `cloud.py release <session>`。汇报实际扣量 `units_used` 和每批 SHA-256，部分完成时给出续渲码。
+5. 自有工程用 `--bundle` 指定 prepare.py 生成的原名 ZIP，上传前同样需要用户确认内容可上云。
 
 ## 分批和续渲
 
