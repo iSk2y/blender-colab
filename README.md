@@ -1,6 +1,10 @@
 # Blender Colab Starter
 
-**本地做场景，Colab 跑 Cycles，下载到手的帧可以接着用。** 如果你的电脑内存、显存或磁盘空间有限，可以先用浏览器渲一枝红梅，看看自己的 GPU 配额和等待时间是否合适，再决定要不要上传小工程。
+![云海上方的 Colab 双色环下，蓝色线框逐渐变成橙色金属赛车](docs/blender-colab.png)
+
+*赛车为 AI 生成的概念图。查看 Colab T4 实渲的[红梅单帧](skills/blender-colab-starter/guide/t4.png)和 [12 帧动画](skills/blender-colab-starter/guide/example-12.mp4)。*
+
+**本地用 Blender 建模，交给 Google Colab 的 GPU 跑 Cycles。** 先用浏览器试渲一枝红梅，看看耗时和额度消耗，再决定要不要上传自己的小工程。分批渲染时，已下载的帧可以接着用。
 
 <!-- colab-launch -->
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/iSk2y/blender-colab/blob/main/skills/blender-colab-starter/assets/Blender_Colab.ipynb)
@@ -9,10 +13,6 @@
 点击上方按钮打开笔记本。**连接 GPU 就可能消耗计算单元，请先核对预算。** 想离线看说明、导出工程或合片，可以在 GitHub 选择 **Code → Download ZIP**，解压后打开 [开始使用.html](skills/blender-colab-starter/开始使用.html)。
 
 [图解入门](skills/blender-colab-starter/guide/steps.md) · [带贴图的工程](skills/blender-colab-starter/guide/project.md) · [高清与断点续渲](skills/blender-colab-starter/guide/resume.md) · [离线工具包说明](skills/blender-colab-starter/README.md)
-
-![RC3 720p 红梅和落雪](skills/blender-colab-starter/guide/plum-720p.png)
-
-*RC3 · 本地 Cycles CPU 参考帧，720p，8 采样。[1080p 实渲原图](skills/blender-colab-starter/guide/plum-1080p.png) · [贴图与续渲测试视频](skills/blender-colab-starter/guide/texture-25.mp4) · [RC2 在 Colab T4 上的 12 帧样例](skills/blender-colab-starter/guide/example-12.mp4)*
 
 | 你想试什么 | 怎么做 | 需要准备什么 |
 | --- | --- | --- |
@@ -85,6 +85,10 @@ python3 -I -B skills/blender-colab-starter/scripts/resume.py takes --output movi
 核对下载时，可使用自带的解压工具和播放器。可选用 Python 3.10+ 执行 `python3 -I -B skills/blender-colab-starter/scripts/verify.py "preview.zip"` 校验帧号、文件列表、PNG 完整性和 SHA-256。Windows 可用 `py -3` 代替 `python3`。本地再对照笔记本显示的整包哈希。已完成的动画在云端打包前用 FFmpeg 完整解码。反馈问题时只提供失败阶段、系统版本和脱敏提示，不要附上工程、账号、日志全文或私密图片。
 
 ## 实测范围
+
+![RC3 720p 红梅和落雪](skills/blender-colab-starter/guide/plum-720p.png)
+
+*RC3 · 本地 Cycles CPU 参考帧，720p，8 采样。[1080p 实渲原图](skills/blender-colab-starter/guide/plum-1080p.png) · [贴图与续渲测试视频](skills/blender-colab-starter/guide/texture-25.mp4)*
 
 - RC2 曾在 Chrome 中分别用两台 T4 验证单帧和 12 帧的下载。[实测记录与样例](skills/blender-colab-starter/README.md)仅供估时。
 - RC3 使用本地 Blender 4.5.9 CPU 实渲红梅、两种内嵌图片、720p 和 1080p，完成断点检查及 25 帧合片。新版云端全流程、不同账号与发布后的入口仍需独立验收。高采样不保证更快，也不会补齐缺失的工程依赖。

@@ -45,6 +45,7 @@ PROJECT = (
     ".gitignore",
     "AGENTS.md",
     "README.md",
+    "docs/blender-colab.png",
     "tests/blender_smoke.py",
     "tests/blender_hd.py",
     "tests/verify_hd.py",
