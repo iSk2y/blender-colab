@@ -30,9 +30,19 @@ def inspect_batches(directory):
     if not directory.is_dir():
         raise ValueError("请选择只存放同一段结果 ZIP 的文件夹。")
     parts = []
+    seen = {}
     for path in sorted(directory.glob("*.zip")):
         if path.is_symlink() or not path.is_file():
             raise ValueError("只接受本地结果文件。")
+        # Browsers save repeated downloads as "preview (1).zip". Identical bytes add nothing.
+        h = hashlib.sha256()
+        with path.open("rb") as src:
+            for chunk in iter(lambda: src.read(1024**2), b""):
+                h.update(chunk)
+        if h.hexdigest() in seen:
+            print(f"跳过 {path.name}，与 {seen[h.hexdigest()]} 完全相同。")
+            continue
+        seen[h.hexdigest()] = path.name
         try:
             doc = protocol.verify(path)
         except (ValueError, OSError, TypeError, KeyError, zipfile.BadZipFile) as exc:
@@ -189,7 +199,11 @@ def main(argv=None):
         print(f"还缺 {len(gaps)} 段。先补第 {first + start} 到 {end + start - 1} 帧。")
         print("resume_code 只复制下一行，以本目录的检查结果为准。")
         print(protocol.continuation(spec, first, end))
-        print("用同一版本的 Notebook。每批下载后再检查。不自动连接。")
+        if spec.get("notebook"):
+            print(f"用 Notebook v{spec['notebook']} 继续 {protocol.notebook_url(spec['notebook'])}")
+        else:
+            print(protocol.LEGACY_HELP)
+        print("每批下载后再检查。不自动连接。")
         return 2
     print("全段完整。")
     if args.output:

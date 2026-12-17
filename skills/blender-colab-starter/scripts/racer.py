@@ -1014,4 +1014,17 @@ def build(*, factory=False):
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+    from pathlib import Path
+
+    args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if bpy.app.background and args:
+        # Save a single-scene copy that prepare.py can export after you edit it.
+        target = Path(args[0]).absolute()
+        if len(args) != 1 or target.suffix != ".blend" or target.exists():
+            raise ValueError("Pass one new .blend path, for example -- my-racer.blend")
+        build(factory=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(target))
+        print("Saved", target)
+    else:
+        build()

@@ -43,6 +43,15 @@ CAPS = {"360p": 48, "720p": 24, "1080p": 12}
 SAMPLES = (8, 16, 32, 64, 128)
 MAX_FRAMES = 2400
 DEMO_FRAMES = {"demo": 120, "racer": 48}
+# Bump with each tagged release. Resume codes name the release that can continue them.
+NOTEBOOK_VERSION = "1.0.0"
+HOME = "iSk2y/blender-colab"
+NOTEBOOK_PATH = "skills/blender-colab-starter/assets/Blender_Colab.ipynb"
+LEGACY_HELP = "这是 v1.0.0 之前的续渲码。请用 README「旧版本任务」里列出的原 Notebook 继续。"
+
+
+def notebook_url(version):
+    return f"https://colab.research.google.com/github/{HOME}/blob/v{version}/{NOTEBOOK_PATH}"
 
 
 def output_size(width, height, resolution):
@@ -76,17 +85,29 @@ def continuation(spec, offset, stop=None):
     if offset == end:
         return ""
     check(0 <= offset < end <= spec["total"], "续渲范围异常。")
-    body = f"BC3-{series_id(spec)[:24]}-{offset}-{end}"
+    tag = spec.get("notebook")
+    head = f"BC4-{tag}" if tag else "BC3"
+    body = f"{head}-{series_id(spec)[:24]}-{offset}-{end}"
     return body + "-" + hashlib.sha256(body.encode()).hexdigest()[:10]
 
 
 def parse_resume_code(code, total):
     # Validate copy errors without needing the user's uploaded scene.
-    match = re.fullmatch(r"BC3-[0-9a-f]{24}-([0-9]{1,4})-([0-9]{1,4})-[0-9a-f]{10}", code)
+    match = re.fullmatch(
+        r"BC(?:3|4-([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}))-[0-9a-f]{24}"
+        r"-([0-9]{1,4})-([0-9]{1,4})-[0-9a-f]{10}",
+        code,
+    )
     check(match, "续渲码格式错误。请复制完整的一行。")
-    offset, end = map(int, match.groups())
+    tag, offset, end = match[1], int(match[2]), int(match[3])
     body, checksum = code.rsplit("-", 1)
     check(hashlib.sha256(body.encode()).hexdigest()[:10] == checksum, "续渲码校验失败，请重新复制。")
+    check(tag, "续渲码版本不符。" + LEGACY_HELP)
+    check(
+        tag == NOTEBOOK_VERSION,
+        f"续渲码来自 Notebook v{tag}，当前是 v{NOTEBOOK_VERSION}。"
+        f"请在浏览器打开 v{tag} 继续这个任务 {notebook_url(tag)}",
+    )
     check(0 <= offset < end <= total, "续渲码超出所选帧范围。")
     return offset, end
 
@@ -106,6 +127,7 @@ def check_series(doc, done):
     check(
         spec["version"] == 3
         and type(spec.get("low_vram", False)) is bool
+        and re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}", spec.get("notebook", "0.0.0"))
         and (spec["mode"] in DEMO_FRAMES or spec["mode"] in ("project", "textured"))
         and all(re.fullmatch("[0-9a-f]{64}", spec[key]) for key in ("source", "renderer"))
         and type(spec["first"]) is int

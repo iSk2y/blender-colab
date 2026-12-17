@@ -142,6 +142,18 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 </tr>
 </tbody>
 </table>
+<h3>改赛车再上传</h3>
+<p>赛车脚本在已打开的文件里<strong>新建</strong>一个场景，原来的场景和打开的 racer.py 文本都会留着。prepare.py 只接受单场景、不含脚本的工程，所以要先得到一份干净的赛车工程。两种做法选一种。</p>
+<p><strong>用命令生成（推荐）</strong>　在解压后的工具包目录执行下面一行，得到只含赛车场景的新文件。不会覆盖已有文件。</p>
+<pre><code class="language-sh">&quot;&lt;Blender&gt;&quot; -b --factory-startup --python-exit-code 1 -P scripts/racer.py -- my-racer.blend
+</code></pre>
+<p><strong>在界面里操作</strong>　在 Scripting 工作区打开并运行 racer.py 后：</p>
+<ol>
+<li>在窗口右上角的场景选择器切到原来的 <code>Scene</code>，点旁边的 ✕ 删除它，只留下 <code>Racer • Solar circuit</code>。</li>
+<li>在文本编辑器顶部点 racer.py 旁的 ✕，把脚本从工程里移除。</li>
+<li>「文件 → 另存为」保存成新的 <code>.blend</code>，再重新打开这个文件。</li>
+</ol>
+<p>然后改车漆、机位或灯光并保存，按上面的步骤运行 prepare.py，笔记本里选 <code>project</code>。时间轴保持 1–48 帧时，可以直接按 48 帧分批渲染。</p>
 <h3>带图片时多做三步</h3>
 <ol>
 <li><strong>逐张核对。</strong> 最多 16 张，单张最多 8 MiB、单边不超过 4096 像素，合计最多 32 MiB 和 33,554,432 像素。保存所有编辑，清除不需要的图片数据块。先在本地核对版权、像素内容和元数据。JPEG 若含常见 EXIF / XMP 标记会被拒绝。普通 PNG 的文字和 EXIF 块会从导出副本移除。自动检查无法识别个人照片、隐藏文字、全部元数据和工程内的姓名。</li>
@@ -157,7 +169,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 </code></pre></section>
 <section id="resume"><span class="label">03　/　分批</span><h2>高清预设、断点和合片</h2><h3>试渲赛车的不同阶段</h3>
 <p>选 <code>mode=racer</code>，无需上传模型。把 <code>frames</code> 设为 1，<code>start</code> 设为 1、24 或 48，就可以单独看线框、过渡或全车漆。先用 360p、8 采样看构图。想复现<a href="guide/racer-720p.png">首帧参考图</a>，选 720p、16 采样。</p>
-<p>要做<a href="guide/racer-48.mp4">完整的 2 秒动画</a>，先根据单帧实测时间判断预算。保持 <code>start=1</code>、<code>frames=48</code>，先用 <code>batch=4</code>。每批下载后核对 ZIP，再填写续渲码。赛车与红梅的续渲码不能混用。旧任务请用开始任务时的 Notebook。</p>
+<p>要做<a href="guide/racer-48.mp4">完整的 2 秒动画</a>，先根据单帧实测时间判断预算。保持 <code>start=1</code>、<code>frames=48</code>、<code>batch=12</code>，720p 下分 4 批完成。首批顺利、预算也够时，可改成 <code>batch=24</code>，两批完成。每批下载后核对 ZIP，再填写续渲码。赛车与红梅的续渲码不能混用。</p>
 <h3>怎么判断是否值得上云</h3>
 <p>单帧适合看画质。比较速度时，预算允许再用 <code>start=1</code>、<code>frames=3</code>、<code>batch=3</code> 连渲。分开看首帧和后两帧均值。内置示例解析到完整的 Cycles 计时报告时，还会显示光线追踪和降噪用时，结果包的 <code>result.json</code> 里有 <code>cycles_profile</code>。上传的工程只记录请求的降噪设备和帧耗时，不开启调试日志。</p>
 <p>默认优先使用 GPU 降噪，内置多帧示例会复用场景数据。显存吃紧时，新任务勾选 <code>low_vram</code> 可改用 CPU 降噪并关闭缓存，可能明显变慢。已经开始的任务请保持同一版 Notebook 和同一设置。更改该选项需要开启新的序列。</p>
@@ -203,7 +215,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <p>其他画幅等比适配，边长取偶数。由 Cycles 按目标像素渲染。<code>samples</code> 可选 8 / 16 / 32 / 64 / 128。先试 8 或 16，暗部噪点明显时再加。高采样和更大分辨率会增加耗时。按实际首帧时间为安装、编码、下载、核对和释放预留余量。</p>
 <p><strong>竖屏怎么选？</strong> 先在自己的 Blender 工程副本中打开「输出属性 → 格式」，将分辨率改成 X = 1080、Y = 1920。检查相机构图，重新导出输入包。清空续渲码，选 1080p、8 采样试一帧。通过后把正式结果放进新目录。仅把横屏工程的分辨率档位改为 1080p，画面仍是横屏。红梅示例固定为横屏。</p>
 <h3>一次只跑一批</h3>
-<p>以红梅 25 帧为例，先确认自己可用的 GPU、预算和时间。<code>frames</code> 填 <strong>25</strong>，<code>batch</code> 填 <strong>12</strong>，起点填 <strong>0</strong>，<code>resume_code</code> 首次留空。第一批完成后先保存 ZIP，再决定是否继续。每次都要本人核实预算和确认 GO。下一次可改每批大小和时限，保留其他参数，填入输出的 <strong>BC3-</strong> 开头的完整一行。</p>
+<p>以红梅 25 帧为例，先确认自己可用的 GPU、预算和时间。<code>frames</code> 填 <strong>25</strong>，<code>batch</code> 填 <strong>12</strong>，起点填 <strong>0</strong>，<code>resume_code</code> 首次留空。第一批完成后先保存 ZIP，再决定是否继续。每次都要本人核实预算和确认 GO。下一次可改每批大小和时限，保留其他参数，填入输出的 <strong>BC4-</strong> 开头的完整一行。</p>
 <table>
 <thead>
 <tr>
@@ -233,6 +245,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <ul>
 <li><code>frames</code> 始终填<strong>原始总帧数</strong>，红梅最多 120 帧，赛车最多 48 帧，自己的工程最多 2400 帧，且不能超过时间轴。<code>start</code> 是全段起点，填 0 代表工程首帧。<code>batch</code> 为 1–48 的整数，自动受分辨率和剩余帧数限制。<code>seconds</code> 可选 60 / 180 / 300 / 600，只管本批 Blender 渲染进程。不会自动续租、换卡、开下一批或关机。</li>
 <li><strong>断点以下载到本机且校验通过的 ZIP 为准。</strong> 可控超时或手动停止渲染时会尝试打包写完的 PNG。没有完成首帧就没有新包。若运行时被强行回收，尚未下载的进度可能丢失。从本地最后一次保存的结果继续。</li>
+<li><strong>续渲码记录了 Notebook 版本</strong>，例如 <code>BC4-1.0.0-…</code>。README 的按钮固定打开稳定版，仓库更新不会影响进行中的任务。用错版本时，笔记本会提示应打开的版本链接。v1.0.0 之前的 <code>BC3-</code> 续渲码请用 README「旧版本任务」里的原 Notebook。</li>
 <li>原始输入 ZIP、Notebook 版本、画质、起点和总帧数要保持一致。续渲码只记录任务和范围，不验证你是否真的收到了文件。换运行时时重新选择同一输入 ZIP。不要把旧结果 ZIP 上传到 Colab。每批完成的多帧预览才会尝试附送 MP4。编码失败也能靠 PNG 合片。</li>
 <li><code>result.json</code> 的 <code>complete</code> 仅说明本批 PNG 是否齐全。<code>video</code> 说明本批是否另含 MP4。<code>resume</code> 为空表示本次范围结束。帧号以 <code>frames[].number</code> 为准，每包的文件序号重新从 000 开始，<strong>不要把所有包解压到同一目录</strong>。</li>
 </ul>
@@ -241,7 +254,7 @@ aside{background:#f5e6dc;border-left:4px solid #9d3040;padding:16px 22px;border-
 <pre><code class="language-sh">python3 -I -B scripts/resume.py takes
 </code></pre>
 <ul>
-<li>显示缺帧时，先找回可能漏放的结果。确认确实缺帧后，按目录检查给的续渲码补<strong>最早的缺口</strong>。中间漏了一包时，补到下一包之前就停。不要使用早期单包里的续渲码跳过这一步。脚本会列出原输入包文件名，结果包本身不能还原工程。下载后再核对。多余副本或错误参数会报错，把冲突 ZIP 移到其他目录，原件先保留。</li>
+<li>显示缺帧时，先找回可能漏放的结果。确认确实缺帧后，按目录检查给的续渲码补<strong>最早的缺口</strong>。中间漏了一包时，补到下一包之前就停。不要使用早期单包里的续渲码跳过这一步。脚本会列出原输入包文件名，结果包本身不能还原工程。下载后再核对。浏览器重复下载的完全相同的副本，例如 <code>preview (1).zip</code>，会自动跳过。帧范围重叠但内容不同的包，或参数不同的包会报错，把冲突 ZIP 移到其他目录，原件先保留。</li>
 <li>显示「全段完整」时，可使用 <a href="https://ffmpeg.org/download.html">FFmpeg</a> 和 ffprobe 合片。确保终端可运行 <code>ffmpeg -version</code> 和 <code>ffprobe -version</code>，FFmpeg 要支持 libx264。脚本逐帧读取压缩包内原始 PNG，输出无声 H.264，核对尺寸、帧率和帧数并完整解码，不会覆盖已有文件。</li>
 </ul>
 <pre><code class="language-sh">python3 -I -B scripts/resume.py takes --output movie.mp4

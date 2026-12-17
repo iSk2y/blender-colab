@@ -126,6 +126,37 @@ class Quality(unittest.TestCase):
             prompt.assert_not_called()
             files.upload.assert_not_called()
 
+    def test_resume_code_names_the_release_that_can_continue_it(self):
+        spec = runner.make_job(None, 0, 48, preset="racer", source="c" * 64)["series"]
+        code = verify.continuation(spec, 12)
+        self.assertTrue(code.startswith(f"BC4-{verify.NOTEBOOK_VERSION}-"))
+        older = verify.continuation(dict(spec, notebook="0.9.0"), 12)
+        with self.assertRaisesRegex(ValueError, "v0.9.0") as caught:
+            verify.parse_resume_code(older, 48)
+        self.assertIn(verify.notebook_url("0.9.0"), str(caught.exception))
+        self.assertIn("/blob/v0.9.0/", verify.notebook_url("0.9.0"))
+        legacy = verify.continuation({k: v for k, v in spec.items() if k != "notebook"}, 12)
+        self.assertTrue(legacy.startswith("BC3-"))
+        with self.assertRaisesRegex(ValueError, "旧版本任务"):
+            verify.parse_resume_code(legacy, 48)
+
+    def test_final_project_frame_does_not_require_an_encoder(self):
+        modules = {
+            "google.colab": types.SimpleNamespace(files=Mock()),
+            "IPython.display": types.SimpleNamespace(Image=Mock(), display=Mock()),
+        }
+        spec = runner.make_job({"first": 1, "last": 25, "fps": 24}, 0, 25, source="a" * 64)
+        code = verify.continuation(spec["series"], 24)
+        with (
+            patch.dict(sys.modules, modules),
+            patch.object(runner, "preflight", side_effect=RuntimeError("stop")) as preflight,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "stop"):
+                runner.interactive("project", 25, 0, {"bc_render.py": "", "bc_prepare.py": ""},
+                                   verify.verify, batch=12, resume_code=code)
+        self.assertEqual(preflight.call_args.args[1], 1)
+
     def test_racer_range_and_resume_are_bound_to_the_scene(self):
         args = {"preset": "racer", "source": "c" * 64}
         spec = runner.make_job(None, 0, 48, **args)["series"]
@@ -157,6 +188,9 @@ class Quality(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             colab_link.update(check=True)
         self.assertIn("/github/author/example/blob/v2/", colab_link.button("author/example", "v2"))
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        stable = verify.notebook_url(verify.NOTEBOOK_VERSION)
+        self.assertTrue(f"svg)]({stable})" in readme, "README button must use the stable tag")
         for repo, ref in (
             ("a/b/c", "main"),
             ("a/b", "../main"),
@@ -359,9 +393,14 @@ class Batches(unittest.TestCase):
         p, _ = self.batch(4, 0, 2)
         q = self.takes / "duplicate.zip"
         shutil.copyfile(p, q)
+        parts, gaps = resume.inspect_batches(self.takes)
+        self.assertEqual((len(parts), gaps), (1, [(2, 4)]))
+        self.assertIn("完全相同", self.log.getvalue())
+        q.rename(self.root / "outside.zip")
+        overlap, _ = self.batch(4, 0, 1, warning="stopped")
         with self.assertRaisesRegex(ValueError, "重复帧"):
             resume.inspect_batches(self.takes)
-        q.rename(self.root / "outside.zip")
+        overlap.rename(self.root / "overlap.zip")
         self.batch(4, 2, 2, samples=16)
         with self.assertRaisesRegex(ValueError, "混入"):
             resume.inspect_batches(self.takes)

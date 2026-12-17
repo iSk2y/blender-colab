@@ -1,6 +1,7 @@
 """Build an offline, output-free Colab notebook from the reviewed sources."""
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -9,6 +10,8 @@ TARGET = SKILL / "assets" / "Blender_Colab.ipynb"
 NOTICES = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 
 GUIDE = """# 用 Colab 渲染 Blender · 雪中红梅与橙色赛车
+
+*Blender Colab Starter Notebook v{version}。分批任务的续渲码绑定这个版本。*
 
 **先看预算，再连接。** GPU 从连接起就可能消耗计算单元。免费资源、机型和时长均无保证。确认自己能接受的机型、最高时长与额度。设置手机计时提醒。只接受确定免费且无法核实时，请保持断开。不要为了查价而点播放。无需购买、绑卡、粘贴授权码或挂载网盘。
 
@@ -31,7 +34,7 @@ GUIDE = """# 用 Colab 渲染 Blender · 雪中红梅与橙色赛车
 
 在下方把 `mode` 改为 `racer`，无需上传文件。先选 `frames=1`、`start=1`、`360p`、8 采样看构图。改成 `start=48` 可看全车漆。高清参考图用 `720p`、16 采样。
 
-完整镜头为 48 帧，24 fps，约 2 秒，线框从车门退向车尾。先确认预算，再设 `start=1`、`frames=48`、`batch=4`。每次下载并核对 ZIP 后，用续渲码继续下一批。想比较速度，预算允许时先单独用 `start=1`、`frames=3`、`batch=3` 连渲，分开看首帧和后两帧均值。总耗时还要加上连接、准备、上传和下载。
+完整镜头为 48 帧，24 fps，约 2 秒，线框从车门退向车尾。先确认预算，再设 `start=1`、`frames=48`、`batch=12`，720p 下分 4 批完成。首批顺利、预算也够时可改 `batch=24`。每次下载并核对 ZIP 后，用续渲码继续下一批。想比较速度，预算允许时先单独用 `start=1`、`frames=3`、`batch=3` 连渲，分开看首帧和后两帧均值。总耗时还要加上连接、准备、上传和下载。
 
 默认优先用 GPU 做 OpenImageDenoise 降噪，内置动画复用场景数据。显存紧张时可在新任务中勾选 **low_vram**，改用 CPU 降噪并关闭跨帧缓存，可能明显变慢。续渲时保持此选项不变。内置示例能读到完整计时报告时会显示光线追踪和降噪各花了多久。
 
@@ -39,7 +42,7 @@ GUIDE = """# 用 Colab 渲染 Blender · 雪中红梅与橙色赛车
 
 - **第一次保留默认值。** `resolution` 为 360p、720p 或 1080p，长短边分别适配，保留横竖比例，尺寸取偶数。示例在 720p 输出 1280 × 720，在 1080p 输出 1920 × 1080。采样 `samples` 从 8 到 128。先试一帧确定预算，画质越高，第一帧等待和下载量可能越大。
 - **分批保存。** `frames` 为全段总帧数，红梅可选 1–120，赛车可选 1–48，自有工程最多 2400。起始帧 `start` 填 0 表示从工程第一帧开始。`batch` 为本次最多渲几帧，默认 12，三档分辨率每批至多 48 / 24 / 12 帧，填大时自动缩小。每次点击仅跑一批。完成的多帧批次会尝试附送无声 H.264。本批渲染进程限时 `seconds`，默认 180 秒。准备、编码和连接另计，**没有费用硬上限**。
-- **续渲示例。** 填 `frames=25`、`batch=12`，第一次 `resume_code` 留空。每批保存好 ZIP 后，复制输出的 BC3 开头整行至 `resume_code`，保持原工程包、起点、总帧数和画质，再确认预算和 GO。正常会得到 12 + 12 + 1 帧。可改每批大小和时限。停渲时尽量保留已完成帧，实例突然消失只保证已下载的包。用 Starter 工具包中的本地 `scripts/resume.py` 检查断点和合片，无需上传旧帧或挂载网盘。
+- **续渲示例。** 填 `frames=25`、`batch=12`，第一次 `resume_code` 留空。每批保存好 ZIP 后，复制输出的 BC4 开头整行至 `resume_code`，保持原工程包、起点、总帧数和画质，再确认预算和 GO。正常会得到 12 + 12 + 1 帧。可改每批大小和时限。停渲时尽量保留已完成帧，实例突然消失只保证已下载的包。用 Starter 工具包中的本地 `scripts/resume.py` 检查断点和合片，无需上传旧帧或挂载网盘。
 - **自有工程。** 连接前先在 Blender 4.5.9 LTS 中用配套的 prepare.py 导出并审查。无图用 `project`，仅小型内嵌 PNG/JPEG 用 `textured`。上传前分别需输入 UPLOAD 或 UPLOAD TEXTURES。选择文件时立即上传，云端检查无法替你保护隐私。仅选择本人核准的 colab-input- 开头 ZIP。续渲时仍选第一次的同一个输入包。禁止上传未知工程、原始私人素材或无权分享的文件。
 
 [Colab 资源与使用规则](https://research.google.com/colaboratory/faq.html) · [Blender 官方校验值](https://download.blender.org/release/Blender4.5/blender-4.5.9.sha256)
@@ -68,6 +71,15 @@ except Exception as error:
 finally:
     print(REMINDER)
 """
+
+
+def guide():
+    match = re.search(
+        r'^NOTEBOOK_VERSION = "([0-9.]+)"$',
+        (SKILL / "scripts/verify.py").read_text(encoding="utf8"),
+        re.M,
+    )
+    return GUIDE.replace("{version}", match[1])
 
 
 def code():
@@ -108,7 +120,7 @@ def notebook():
                 "cell_type": "markdown",
                 "id": "before-connect",
                 "metadata": {},
-                "source": GUIDE.splitlines(True),
+                "source": guide().splitlines(True),
             },
             {
                 "cell_type": "code",

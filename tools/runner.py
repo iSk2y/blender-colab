@@ -25,6 +25,7 @@ if "check_plan" not in globals():
     parse_resume_code = protocol.parse_resume_code
     series_id = protocol.series_id
     DEMO_FRAMES = protocol.DEMO_FRAMES
+    NOTEBOOK_VERSION = protocol.NOTEBOOK_VERSION
 
 RELEASE = "blender-4.5.9-linux-x64"
 SHA256 = "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d"
@@ -320,6 +321,7 @@ def make_job(
         "mode": preset if info is None else ("textured" if info.get("textures") else "project"),
         "source": source,
         "renderer": renderer or hashlib.sha256(RELEASE.encode()).hexdigest(),
+        "notebook": NOTEBOOK_VERSION,
     }
     offset, stop = read_position(spec, resume_code.strip())
     return {
@@ -626,8 +628,11 @@ def interactive(
     require(type(seconds) is int and seconds in (60, 180, 300, 600), "请选择有效的单批渲染时限。")
     require(type(start) is int, "请输入整数起始帧。")
     cap = check_plan(count, resolution, samples, batch)
+    print(f"Blender Colab Starter · Notebook v{NOTEBOOK_VERSION}")
     if not builtin and resume_code.strip():
-        parse_resume_code(resume_code.strip(), count)
+        # Size the encoder check by what is left, so a final single frame needs no FFmpeg.
+        offset, end = parse_resume_code(resume_code.strip(), count)
+        cap = min(cap, end - offset)
     renderer = hashlib.sha256(
         (SHA256 + sources["bc_render.py"] + sources["bc_prepare.py"]).encode()
     ).hexdigest()
@@ -738,7 +743,10 @@ def interactive(
     )
     print("下载", result, "SHA-256", digest(result))
     if doc["resume"]:
-        print("保存并检查本批 ZIP 后，可将下面一行填入 resume_code。其余任务参数保持不变。")
+        print(
+            f"保存并检查本批 ZIP 后，可将下面一行填入 resume_code。"
+            f"其余任务参数保持不变，继续使用 Notebook v{NOTEBOOK_VERSION}。"
+        )
         print(doc["resume"])
     elif spec["total"] > job["count"] or resume_code:
         print("本次范围已结束。请用 resume.py 核实所有批次并合成整段。")
